@@ -5,6 +5,10 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
+First release.
+
 ### Added
 - Game View capture (Play mode) and Camera capture (exact size, 1x/2x/4x supersampling, Edit mode and paused Play mode).
 - Store and desktop presets (copy of `spec/presets.json`), Game view size and custom sizes.
@@ -12,7 +16,8 @@ and [Semantic Versioning](https://semver.org/).
 - Capture records (`<image>.schnapp.json`, spec 0.1) with SHA-256, git info, camera pose, state, annotation and research data.
 - Export profiles: Archive, Devlog, Store. Alpha removed by default.
 - Window > Schnapp with settings, capture button and recent captures (show, open record, delete).
-- Rebindable shortcut Ctrl/Cmd+Shift+K, Tools > Schnapp menu.
+- Shortcut Ctrl/Cmd+Shift+K on Tools > Schnapp > Capture (rebindable), working in Edit mode, in the Device Simulator and with the Game view focused in Play mode.
+- Tools > Schnapp menu: Capture, Open Window, Open Captures Folder, About Schnapp.
 - Runtime API: `Schnapp.Capture(label)`, `Schnapp.SetState`, `Schnapp.SetParameter`.
 - Schnapp Preview window: click a thumbnail to see the image with its capture record.
 - Optional device frame, written as `<name>.framed.png` (always PNG with alpha) and listed in `media.variants`:
@@ -23,3 +28,4 @@ and [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - "EndLayoutGroup: BeginLayoutGroup must be called first" after capturing from the window button.
+- Capture shortcut did nothing while the Game view had focus in Play mode (it is now a main menu shortcut).

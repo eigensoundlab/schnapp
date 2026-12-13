@@ -27,8 +27,9 @@ Git URL installs need git on your PATH.
      the simulated device model, orientation and dpi.
    - **Camera**: one camera rendered at the exact preset size, with optional 2x/4x supersampling.
      Works in Edit mode, in Play mode and while paused. Screen Space Overlay UI is not included.
-3. Pick a **Size** (Game view, custom, or a store preset) and press **Schnapp!** or **Ctrl/Cmd+Shift+K**
-   (rebind in **Edit > Shortcuts > Schnapp**).
+3. Pick a **Size** (Game view, custom, or a store preset) and press **Schnapp!** or **Ctrl/Cmd+Shift+K**.
+   The shortcut also works while the Game view has focus in Play mode, as long as the Game view's
+   **Unity Shortcuts** toggle is on. Rebind it in **Edit > Shortcuts > Main Menu > Tools > Schnapp > Capture**.
 
 Captures go to `Schnapp Captures/` in the project folder (outside `Assets/`). Add it to `.gitignore` if
 you don't want captures in version control.

@@ -2,13 +2,17 @@ using UnityEditor;
 using UnityEditor.ShortcutManagement;
 using UnityEngine;
 
+
 namespace Eigensoundlab.Schnapp.Editor
 {
     /// <summary>Menu items, the rebindable capture shortcut, and the bridge for runtime Schnapp.Capture calls.</summary>
     [InitializeOnLoad]
     internal static class SchnappMenu
     {
-        internal const string ShortcutId = "Schnapp/Capture";
+        // The capture hotkey is a main menu shortcut (%#k = Ctrl/Cmd+Shift+K). Unlike global [Shortcut]s, menu
+        // shortcuts also work while the Game view has focus in Play mode (unless the Game view's
+        // "Unity Shortcuts" toggle is off). Rebind it in Edit > Shortcuts > Main Menu > Tools > Schnapp.
+        internal const string ShortcutId = "Main Menu/Tools/Schnapp/Capture";
         internal const string RepositoryUrl = "https://github.com/eigensoundlab/schnapp";
 
         static SchnappMenu()
@@ -16,11 +20,7 @@ namespace Eigensoundlab.Schnapp.Editor
             Schnapp.CaptureHandler = SchnappCapture.Capture;
         }
 
-        // Ctrl+Shift+K on Windows/Linux, Cmd+Shift+K on macOS. Rebind in Edit > Shortcuts > Schnapp.
-        [Shortcut(ShortcutId, KeyCode.K, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
-        static void CaptureShortcut() => EditorApplication.delayCall += () => SchnappCapture.Capture();
-
-        [MenuItem("Tools/Schnapp/Capture", priority = 0)]
+        [MenuItem("Tools/Schnapp/Capture %#k", priority = 0)]
         static void CaptureMenu() => EditorApplication.delayCall += () => SchnappCapture.Capture();
 
         [MenuItem("Tools/Schnapp/Open Window", priority = 1)]
