@@ -1,0 +1,13 @@
+# Same line endings on every OS (Unity, Godot and Blender all read LF)
+* text=auto eol=lf
+
+# Unity writes trailing spaces in .meta files ("userData: "); don't flag them
+*.meta -whitespace
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.exr binary
+*.unitypackage binary
+*.tgz binary
+*.zip binary

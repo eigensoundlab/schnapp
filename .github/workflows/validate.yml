@@ -1,0 +1,29 @@
+name: validate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  spec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Spec, presets, versions, meta files
+        run: |
+          pip install "jsonschema[format]>=4.18"
+          python tools/validate_spec.py
+      - name: CITATION.cff
+        run: pipx run cffconvert --validate
+      - name: Package builds
+        run: |
+          mkdir -p dist
+          npm pack ./unity/com.eigensoundlab.schnapp --pack-destination dist
+          python tools/build_unitypackage.py unity/com.eigensoundlab.schnapp dist/Schnapp-test.unitypackage

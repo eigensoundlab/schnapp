@@ -24,7 +24,7 @@ Sections, all optional except `schnapp` and `media`:
 |---|---|
 | `schnapp` | Spec version, UUID, timestamp, tool, export profile applied |
 | `media` | File, kind, format, size, alpha, color space, SHA-256 |
-| `capture` | Mode, preset, aspect, supersampling, device, safe area, clean rules, frame/time |
+| `capture` | Mode, label, preset, aspect, supersampling, device, safe area (top-left origin), clean rules, frame/time |
 | `environment` | Engine and version, render pipeline, graphics API, build target, quality level |
 | `project` | Name, version, repository, branch, commit, dirty flag |
 | `scene` | Scene path, camera pose and projection (with coordinate system), free-form game state |

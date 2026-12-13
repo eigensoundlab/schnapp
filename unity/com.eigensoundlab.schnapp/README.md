@@ -1,13 +1,71 @@
 # Schnapp for Unity
 
-Unity 6+ editor package of [Schnapp](https://github.com/eigensoundlab/schnapp).
-Work in progress; see the [roadmap](https://github.com/eigensoundlab/schnapp/blob/main/docs/ROADMAP.md).
+Clean, context-rich captures of the app area in Unity 6+: exact store and devlog sizes, debug UI hidden
+for the capture frame, and a capture record (`<image>.schnapp.json`) next to every image.
+Part of [Schnapp](https://github.com/eigensoundlab/schnapp).
 
-Install from git URL:
+## Install
 
+Use any of these from the **+** menu in **Window > Package Manager**:
+
+| Method | What to enter |
+|---|---|
+| Git URL, latest | `https://github.com/eigensoundlab/schnapp.git?path=/unity/com.eigensoundlab.schnapp` |
+| Git URL, a release | `https://github.com/eigensoundlab/schnapp.git#upm/v0.1.0` |
+| Tarball | Download `com.eigensoundlab.schnapp-X.Y.Z.tgz` from [Releases](https://github.com/eigensoundlab/schnapp/releases), then **Add package from tarball** |
+| Classic | Download `Schnapp-X.Y.Z.unitypackage`, then **Assets > Import Package > Custom Package** (installs to `Assets/Schnapp`) |
+
+Git URL installs need git on your PATH.
+
+## Use
+
+1. Open **Window > Schnapp** (or **Tools > Schnapp**).
+2. Pick a **Mode**:
+   - **Game View**: what the Game view shows, including Screen Space Overlay UI. Play mode, not paused.
+     Output is the Game view resolution x supersampling, so set the Game view to the size you need.
+     With the Device Simulator open, it should capture only the app area at the simulated resolution (not yet confirmed).
+   - **Camera**: one camera rendered at the exact preset size, with optional 2x/4x supersampling.
+     Works in Edit mode, in Play mode and while paused. Screen Space Overlay UI is not included.
+3. Pick a **Size** (Game view, custom, or a store preset) and press **Schnapp!** or **Ctrl/Cmd+Shift+K**
+   (rebind in **Edit > Shortcuts > Schnapp**).
+
+Captures go to `Schnapp Captures/` in the project folder (outside `Assets/`). Add it to `.gitignore` if
+you don't want captures in version control.
+
+### Clean captures
+
+- Add **Exclude From Schnapp** to debug HUDs, FPS counters and dev buttons: their Renderers, Canvases and
+  UI Toolkit documents are hidden for the capture frame only.
+- Or pick **Hide layers**: those layers are removed from every camera for the capture frame.
+
+### From code
+
+```csharp
+using Eigensoundlab.Schnapp;
+
+Schnapp.SetState("level", 3);           // -> scene.state
+Schnapp.SetParameter("seed", 42);       // -> research.parameters
+Schnapp.Capture("boss_intro");          // -> capture.label, {label} in file names
 ```
-https://github.com/eigensoundlab/schnapp.git?path=/unity/com.eigensoundlab.schnapp
-```
+
+In player builds `Schnapp.Capture` does nothing and returns false.
+
+### Capture records and profiles
+
+| Profile | Writes |
+|---|---|
+| Archive | Image + full record: engine, build target, render pipeline, git branch/commit/dirty, scene, camera pose, state, annotation, research |
+| Devlog | Image + record without commit, dirty flag and research data |
+| Store | Image only, no alpha by default |
+
+Records follow [`spec/capture-record.schema.json`](https://github.com/eigensoundlab/schnapp/blob/main/spec/capture-record.schema.json).
+They never contain host names, user names or absolute paths. Settings are per user, in `UserSettings/Schnapp.asset`.
+
+## Notes
+
+- Requires Unity 6.0 or newer; developed against Unity 6.6.
+- Camera mode renders through the render pipeline's standard render request (URP, HDRP), or `Camera.Render` in the Built-in pipeline.
+- Camera mode resets the camera's aspect ratio to automatic after the capture.
 
 Author: Daniel Sandner ([ORCID 0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X)), [Eigensound](https://eigensound.com).
 License: Apache-2.0.

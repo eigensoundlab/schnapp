@@ -19,6 +19,7 @@
   },
   "capture": {
     "mode": "camera",
+    "label": "boss_intro",
     "preset": "desktop-1080p",
     "aspect": "16:9",
     "supersample": 2,

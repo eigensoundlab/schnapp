@@ -60,13 +60,14 @@
         "mode": {
           "enum": ["gameView", "camera", "simulator", "sceneView", "viewport", "render", "obs", "external"]
         },
-        "preset": { "type": "string", "description": "Preset id from presets.json, or 'custom'." },
+        "label": { "type": "string", "description": "Label given by code or the user, e.g. Schnapp.Capture(\"boss_intro\")." },
+        "preset": { "type": "string", "description": "Preset id from presets.json, 'gameview' (Game view size) or 'custom'." },
         "aspect": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:[0-9]+(\\.[0-9]+)?$", "examples": ["16:9", "4:3"] },
         "supersample": { "type": "number", "minimum": 1 },
         "device": { "type": "string", "description": "Simulated or physical device, if any.", "examples": ["iPhone 17 Pro Max"] },
         "safeArea": {
           "type": "object",
-          "description": "Safe area in pixels of the captured image.",
+          "description": "Safe area in pixels of the captured image, origin top-left.",
           "additionalProperties": false,
           "properties": {
             "x": { "type": "number" }, "y": { "type": "number" },

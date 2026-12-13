@@ -7,8 +7,8 @@ at exact store and devlog sizes, without editor chrome or debug overlays, and st
 moment* next to every image: engine, build, commit, scene, camera, game state, caption, alt text, license
 and research parameters.
 
-> Status: early design (v0.1). The capture record spec in [`spec/`](spec/) is being drafted first;
-> engine adapters follow. See the [roadmap](docs/ROADMAP.md).
+> Status: v0.1 in development. The Unity package captures stills with capture records; the spec in
+> [`spec/`](spec/) is a draft. See the [roadmap](docs/ROADMAP.md).
 
 ## Why
 
@@ -31,13 +31,19 @@ and research parameters.
 | [`godot/addons/schnapp/`](godot/addons/schnapp/) | Godot editor plugin (planned) |
 | [`docs/`](docs/) | Roadmap and design notes |
 
-## Install (Unity, once the first release is out)
+## Install (Unity 6+)
 
-Package Manager → **Add package from git URL**:
+From the **+** menu in **Window > Package Manager**:
 
-```
-https://github.com/eigensoundlab/schnapp.git?path=/unity/com.eigensoundlab.schnapp
-```
+| Method | What to enter |
+|---|---|
+| Git URL, latest `main` | `https://github.com/eigensoundlab/schnapp.git?path=/unity/com.eigensoundlab.schnapp` |
+| Git URL, a release | `https://github.com/eigensoundlab/schnapp.git#upm/v0.1.0` |
+| Tarball | `com.eigensoundlab.schnapp-X.Y.Z.tgz` from [Releases](https://github.com/eigensoundlab/schnapp/releases) → **Add package from tarball** |
+| Classic | `Schnapp-X.Y.Z.unitypackage` from Releases → **Assets > Import Package > Custom Package** |
+
+Usage: see the [Unity package README](unity/com.eigensoundlab.schnapp/README.md).
+Each release also ships the spec as a zip. How releases are made: [docs/RELEASING.md](docs/RELEASING.md).
 
 ## Author
 

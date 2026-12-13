@@ -1,0 +1,66 @@
+name: release
+
+# Push a tag like v0.1.0 (matching unity/com.eigensoundlab.schnapp/package.json) to publish:
+#  - GitHub release with the UPM tarball (.tgz), a classic .unitypackage and the spec as a zip
+#  - the `upm` branch and a `upm/vX.Y.Z` tag (package at the repository root, for git URL installs)
+# With the Zenodo GitHub integration enabled, the release also gets archived with a DOI.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Tag must match package version
+        run: |
+          VERSION=$(node -p "require('./unity/com.eigensoundlab.schnapp/package.json').version")
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $VERSION"; exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Validate
+        run: |
+          pip install "jsonschema[format]>=4.18"
+          python tools/validate_spec.py
+          pipx run cffconvert --validate
+
+      - name: Build artifacts
+        run: |
+          mkdir -p dist
+          npm pack ./unity/com.eigensoundlab.schnapp --pack-destination dist
+          python tools/build_unitypackage.py unity/com.eigensoundlab.schnapp "dist/Schnapp-$VERSION.unitypackage" --root Assets/Schnapp
+          (cd spec && zip -r "../dist/schnapp-spec-$VERSION.zip" .)
+          ls -l dist
+
+      - name: Publish upm branch
+        run: |
+          git config user.name "eigensoundlab"
+          git config user.email "eigensoundlab@gmail.com"
+          git subtree split --prefix unity/com.eigensoundlab.schnapp -b upm
+          git push --force origin upm
+          git tag "upm/v$VERSION" upm
+          git push origin "upm/v$VERSION"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRERELEASE=""
+          case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Schnapp $VERSION" --generate-notes $PRERELEASE
