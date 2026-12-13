@@ -33,6 +33,7 @@ namespace Eigensoundlab.Schnapp.Editor
         bool m_ShowFrame;
         Thumb m_PendingDelete;
         bool m_PickFolder;
+        bool m_PickFrame;
 
         [MenuItem("Window/Schnapp", priority = 3000)]
         public static void Open()
@@ -95,8 +96,16 @@ namespace Eigensoundlab.Schnapp.Editor
             DrawCaptureButton(settings);
             EditorGUILayout.Space();
             DrawRecent(settings);
+            DrawFooter();
 
             EditorGUILayout.EndScrollView();
+
+            if (m_PickFrame)
+            {
+                m_PickFrame = false;
+                PickFrame(settings);
+                GUIUtility.ExitGUI();
+            }
 
             if (m_PickFolder)
             {
@@ -263,20 +272,76 @@ namespace Eigensoundlab.Schnapp.Editor
             if (m_ShowFrame)
             {
                 s.frameMode = (FrameMode)EditorGUILayout.EnumPopup(
-                    new GUIContent("Add frame", "Writes an extra <name>.framed.png with a generic device frame. The original keeps its exact size for stores."),
+                    new GUIContent("Add frame", "Writes an extra <name>.framed.png. The original keeps its exact size for stores."),
                     s.frameMode);
                 using (new EditorGUI.DisabledScope(s.frameMode == FrameMode.Off))
                 {
-                    s.frameBezelPercent = EditorGUILayout.Slider(new GUIContent("Bezel", "Percent of the image's short side."), s.frameBezelPercent, 0f, 10f);
-                    s.frameCornerPercent = EditorGUILayout.Slider(new GUIContent("Screen corners", "Corner radius, percent of the short side."), s.frameCornerPercent, 0f, 20f);
-                    s.frameMarginPercent = EditorGUILayout.Slider(new GUIContent("Margin", "Space around the frame, percent of the short side."), s.frameMarginPercent, 0f, 15f);
-                    s.frameColor = EditorGUILayout.ColorField(new GUIContent("Frame color"), s.frameColor, true, false, false);
-                    s.frameTransparentBackground = EditorGUILayout.Toggle("Transparent margin", s.frameTransparentBackground);
-                    if (!s.frameTransparentBackground)
-                        s.frameBackground = EditorGUILayout.ColorField(new GUIContent("Margin color"), s.frameBackground, true, false, false);
+                    s.frameStyle = (FrameStyle)EditorGUILayout.EnumPopup(
+                        new GUIContent("Style", "Generic: rounded frame drawn by Schnapp.\nCustom PNG: your own frame image with a transparent screen opening."),
+                        s.frameStyle);
+                    if (s.frameStyle == FrameStyle.Generic)
+                    {
+                        s.frameBezelPercent = EditorGUILayout.Slider(new GUIContent("Bezel", "Percent of the image's short side."), s.frameBezelPercent, 0f, 10f);
+                        s.frameCornerPercent = EditorGUILayout.Slider(new GUIContent("Screen corners", "Corner radius, percent of the short side."), s.frameCornerPercent, 0f, 20f);
+                        s.frameColor = EditorGUILayout.ColorField(new GUIContent("Frame color"), s.frameColor, true, false, false);
+                        s.frameShading = EditorGUILayout.Toggle(new GUIContent("Shading", "Light from above and a soft edge highlight for a 3D look."), s.frameShading);
+                    }
+                    else
+                    {
+                        EditorGUILayout.BeginHorizontal();
+                        s.customFramePath = EditorGUILayout.TextField(new GUIContent("Frame PNG", "Relative to the project folder, or absolute. Use frames whose license allows your use."), s.customFramePath);
+                        if (GUILayout.Button("...", GUILayout.Width(28)))
+                            m_PickFrame = true; // handled after layout
+                        EditorGUILayout.EndHorizontal();
+                        s.customFrameAutoRotate = EditorGUILayout.Toggle(new GUIContent("Auto-rotate", "Rotate the frame 90 degrees when its orientation differs from the capture's."), s.customFrameAutoRotate);
+                        s.customFrameAutoDetect = EditorGUILayout.Toggle(new GUIContent("Detect screen area", "Find the transparent opening in the middle of the frame."), s.customFrameAutoDetect);
+                        if (!s.customFrameAutoDetect)
+                            s.customScreenRect = EditorGUILayout.RectIntField(new GUIContent("Screen area", "Pixels in the frame PNG as loaded, top-left origin."), s.customScreenRect);
+                        EditorGUILayout.HelpBox("The capture is scaled to fill the screen area (cropped if the aspect differs) and drawn under the frame.", MessageType.None);
+                    }
+
+                    EditorGUILayout.LabelField("Promo styling", EditorStyles.miniBoldLabel);
+                    s.frameMarginPercent = EditorGUILayout.Slider(new GUIContent("Margin", "Space around the device, percent of its short side."), s.frameMarginPercent, 0f, 20f);
+                    s.frameShadow = EditorGUILayout.Toggle("Drop shadow", s.frameShadow);
+                    if (s.frameShadow)
+                    {
+                        s.frameShadowOpacity = EditorGUILayout.Slider("Shadow opacity", s.frameShadowOpacity, 0f, 1f);
+                        s.frameShadowBlurPercent = EditorGUILayout.Slider("Shadow softness", s.frameShadowBlurPercent, 0.5f, 10f);
+                        s.frameShadowOffsetPercent = EditorGUILayout.Slider("Shadow offset", s.frameShadowOffsetPercent, 0f, 6f);
+                    }
+                    s.frameBackgroundMode = (FrameBackground)EditorGUILayout.EnumPopup(
+                        new GUIContent("Background", "Transparent keeps alpha around the device, shadow included, for placing on web pages and slides. The framed copy is always a PNG."),
+                        s.frameBackgroundMode);
+                    if (s.frameBackgroundMode != FrameBackground.Transparent)
+                        s.frameBackgroundTop = EditorGUILayout.ColorField(new GUIContent(s.frameBackgroundMode == FrameBackground.Gradient ? "Top color" : "Color"), s.frameBackgroundTop, true, false, false);
+                    if (s.frameBackgroundMode == FrameBackground.Gradient)
+                        s.frameBackgroundBottom = EditorGUILayout.ColorField(new GUIContent("Bottom color"), s.frameBackgroundBottom, true, false, false);
                 }
             }
             EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        void PickFrame(SchnappSettings s)
+        {
+            var current = string.IsNullOrEmpty(s.customFramePath) ? SchnappPaths.ProjectRoot : System.IO.Path.GetDirectoryName(System.IO.Path.GetFullPath(System.IO.Path.Combine(SchnappPaths.ProjectRoot, s.customFramePath)));
+            var picked = EditorUtility.OpenFilePanel("Frame PNG", current, "png");
+            if (string.IsNullOrEmpty(picked))
+                return;
+            s.customFramePath = SchnappPaths.ToSettingsFolder(picked);
+            s.SaveSettings();
+        }
+
+        void DrawFooter()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.BeginHorizontal();
+            GUILayout.Label($"Schnapp {SchnappRecord.ToolVersion()}  ·  spec {SchnappRecord.SpecVersion}", EditorStyles.miniLabel);
+            GUILayout.FlexibleSpace();
+            if (EditorGUILayout.LinkButton("Docs"))
+                Application.OpenURL(SchnappMenu.RepositoryUrl + "/tree/main/unity/com.eigensoundlab.schnapp#readme");
+            if (EditorGUILayout.LinkButton("eigensound.com"))
+                Application.OpenURL("https://eigensound.com");
+            EditorGUILayout.EndHorizontal();
         }
 
         static string TextArea(string label, string value)

@@ -55,3 +55,19 @@ captures from all of them.
 - [ ] One OBS bridge for every adapter
 - [ ] Export a figure set with a citation file and related identifiers for papers and datasets
 - [ ] More adapters: Unreal, web/WebGL builds, Krita, external windows
+
+## Snapshot ideas (candidates)
+
+- **Context pack (for issues and LLMs):** capture + record + console errors/warnings since Play, selected
+  object's components and values, scene hierarchy outline, package list, frame stats; exported as one
+  Markdown file (plus images) to paste into an issue or an AI assistant.
+- **Shot bookmarks:** save a camera pose + scene + state as a named shot and re-capture it on demand, for
+  repeatable progress shots, before/after comparisons and reproducible research figures.
+- **Before/after and visual diff:** capture a bookmark on two builds or settings, output side by side and a
+  difference image; a baseline set can act as visual regression tests in CI.
+- **Matrix capture:** one moment across a preset group, locales, themes or quality levels, with a contact sheet.
+- **Editor window snaps:** Scene view, Inspector or any editor window, for documentation and tutorials.
+- **Data passes:** depth, normals, object-id / segmentation masks next to the color image, for research and
+  synthetic datasets.
+- **Accessibility variants:** colour-vision deficiency simulations and grayscale versions of a capture.
+- **Clips:** short GIF/MP4 clips with the same records (devlog), building on the OBS bridge.

@@ -60,6 +60,7 @@
             "properties": {
               "file": { "type": "string" },
               "role": { "type": "string", "examples": ["framed", "thumbnail", "store-export"] },
+              "frame": { "type": "string", "description": "Frame used for a framed variant.", "examples": ["generic", "custom:phone-frame.png"] },
               "format": { "type": "string" },
               "width": { "type": "integer", "minimum": 1 },
               "height": { "type": "integer", "minimum": 1 },

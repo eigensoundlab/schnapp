@@ -239,7 +239,8 @@ namespace Eigensoundlab.Schnapp.Editor
 
         static void WriteFramed(Texture2D image, string path, CaptureContext context, SchnappSettings settings)
         {
-            var framed = SchnappFrame.Apply(image, settings);
+            var result = SchnappFrame.Apply(image, settings);
+            var framed = result.Texture;
             try
             {
                 var bytes = framed.EncodeToPNG();
@@ -248,6 +249,7 @@ namespace Eigensoundlab.Schnapp.Editor
                 context.Variants.Add(new JObj()
                     .Set("file", Path.GetFileName(framedPath))
                     .Set("role", "framed")
+                    .Set("frame", result.FrameName)
                     .Set("format", "png")
                     .Set("width", framed.width)
                     .Set("height", framed.height)

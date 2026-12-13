@@ -42,10 +42,18 @@ record, **Delete** removes the image, its framed copy and its record.
 
 ### Frames
 
-**Frame > Add frame** (*Simulator only* or *Always*) writes an extra `<name>.framed.png` with a generic
-device frame: rounded body and screen corners, adjustable bezel, margin and color, transparent margin by
-default. It's meant for devlogs and marketing images; the original stays at the exact store size, and the
-record lists the framed copy under `media.variants`.
+**Frame > Add frame** (*Simulator only* or *Always*) writes an extra `<name>.framed.png` for devlogs,
+web pages and promo images. The original stays at the exact store size; the record lists the framed copy
+under `media.variants`.
+
+- **Generic** style: rounded body and screen corners with adjustable bezel, color and 3D shading.
+  It has no notch or buttons, so it imitates no real device.
+- **Custom PNG** style: your own frame image with a transparent screen opening. The opening is detected
+  automatically (or entered by hand), the frame is rotated to match the capture's orientation, and the
+  capture is scaled to fill the opening under the frame. Use frames whose license allows your use.
+- **Promo styling** for both: margin, soft drop shadow, and a transparent, solid or gradient background.
+  The framed copy is always a PNG; with a transparent background it keeps alpha around the device,
+  shadow included, so it sits cleanly on any web page or slide.
 
 ### Clean captures
 
@@ -75,6 +83,10 @@ In player builds `Schnapp.Capture` does nothing and returns false.
 
 Records follow [`spec/capture-record.schema.json`](https://github.com/eigensoundlab/schnapp/blob/main/spec/capture-record.schema.json).
 They never contain host names, user names or absolute paths. Settings are per user, in `UserSettings/Schnapp.asset`.
+
+## About
+
+**Tools > Schnapp > About Schnapp** and the footer of **Window > Schnapp** show the installed version.
 
 ## Notes
 
