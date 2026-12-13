@@ -23,7 +23,8 @@ Git URL installs need git on your PATH.
 2. Pick a **Mode**:
    - **Game View**: what the Game view shows, including Screen Space Overlay UI. Play mode, not paused.
      Output is the Game view resolution x supersampling, so set the Game view to the size you need.
-     With the Device Simulator open, it should capture only the app area at the simulated resolution (not yet confirmed).
+     With the Device Simulator open, it captures only the app area at the simulated resolution and records
+     the simulated device model, orientation and dpi.
    - **Camera**: one camera rendered at the exact preset size, with optional 2x/4x supersampling.
      Works in Edit mode, in Play mode and while paused. Screen Space Overlay UI is not included.
 3. Pick a **Size** (Game view, custom, or a store preset) and press **Schnapp!** or **Ctrl/Cmd+Shift+K**
@@ -31,6 +32,20 @@ Git URL installs need git on your PATH.
 
 Captures go to `Schnapp Captures/` in the project folder (outside `Assets/`). Add it to `.gitignore` if
 you don't want captures in version control.
+
+### Recent captures and preview
+
+**Click** a thumbnail to open **Schnapp Preview**: the image with its capture record, section by section
+(values can be selected and copied). **Double-click** opens the image in your default app.
+Under each thumbnail: **Folder** shows the file in Explorer/Finder, **Meta** opens the `.schnapp.json`
+record, **Delete** removes the image, its framed copy and its record.
+
+### Frames
+
+**Frame > Add frame** (*Simulator only* or *Always*) writes an extra `<name>.framed.png` with a generic
+device frame: rounded body and screen corners, adjustable bezel, margin and color, transparent margin by
+default. It's meant for devlogs and marketing images; the original stays at the exact store size, and the
+record lists the framed copy under `media.variants`.
 
 ### Clean captures
 
@@ -54,7 +69,7 @@ In player builds `Schnapp.Capture` does nothing and returns false.
 
 | Profile | Writes |
 |---|---|
-| Archive | Image + full record: engine, build target, render pipeline, git branch/commit/dirty, scene, camera pose, state, annotation, research |
+| Archive | Image + full record: engine, build target, render pipeline, app version, build number, application id, simulated device, git branch/commit/dirty, scene, camera pose, state, annotation, research |
 | Devlog | Image + record without commit, dirty flag and research data |
 | Store | Image only, no alpha by default |
 

@@ -30,6 +30,7 @@ namespace Eigensoundlab.Schnapp.Editor
         bool m_ShowOutput = true;
         bool m_ShowAnnotation = true;
         bool m_ShowResearch;
+        bool m_ShowFrame;
         Thumb m_PendingDelete;
         bool m_PickFolder;
 
@@ -58,15 +59,22 @@ namespace Eigensoundlab.Schnapp.Editor
 
         void OnPlayModeChanged(PlayModeStateChange change) => Repaint();
 
+        // Captures can finish while this window is drawing; changing the list mid-layout breaks IMGUI,
+        // so the new thumbnail is added after the current GUI pass.
         void OnCaptured(string path)
         {
-            m_Thumbs.Insert(0, LoadThumb(path));
-            while (m_Thumbs.Count > MaxThumbs)
+            EditorApplication.delayCall += () =>
             {
-                DestroyThumb(m_Thumbs[m_Thumbs.Count - 1]);
-                m_Thumbs.RemoveAt(m_Thumbs.Count - 1);
-            }
-            Repaint();
+                if (this == null)
+                    return;
+                m_Thumbs.Insert(0, LoadThumb(path));
+                while (m_Thumbs.Count > MaxThumbs)
+                {
+                    DestroyThumb(m_Thumbs[m_Thumbs.Count - 1]);
+                    m_Thumbs.RemoveAt(m_Thumbs.Count - 1);
+                }
+                Repaint();
+            };
         }
 
         void OnGUI()
@@ -77,6 +85,7 @@ namespace Eigensoundlab.Schnapp.Editor
             EditorGUI.BeginChangeCheck();
             DrawCaptureSettings(settings);
             DrawOutput(settings);
+            DrawFrame(settings);
             DrawAnnotation(settings);
             DrawResearch(settings);
             if (EditorGUI.EndChangeCheck())
@@ -248,6 +257,28 @@ namespace Eigensoundlab.Schnapp.Editor
             EditorGUILayout.EndFoldoutHeaderGroup();
         }
 
+        void DrawFrame(SchnappSettings s)
+        {
+            m_ShowFrame = EditorGUILayout.BeginFoldoutHeaderGroup(m_ShowFrame, "Frame");
+            if (m_ShowFrame)
+            {
+                s.frameMode = (FrameMode)EditorGUILayout.EnumPopup(
+                    new GUIContent("Add frame", "Writes an extra <name>.framed.png with a generic device frame. The original keeps its exact size for stores."),
+                    s.frameMode);
+                using (new EditorGUI.DisabledScope(s.frameMode == FrameMode.Off))
+                {
+                    s.frameBezelPercent = EditorGUILayout.Slider(new GUIContent("Bezel", "Percent of the image's short side."), s.frameBezelPercent, 0f, 10f);
+                    s.frameCornerPercent = EditorGUILayout.Slider(new GUIContent("Screen corners", "Corner radius, percent of the short side."), s.frameCornerPercent, 0f, 20f);
+                    s.frameMarginPercent = EditorGUILayout.Slider(new GUIContent("Margin", "Space around the frame, percent of the short side."), s.frameMarginPercent, 0f, 15f);
+                    s.frameColor = EditorGUILayout.ColorField(new GUIContent("Frame color"), s.frameColor, true, false, false);
+                    s.frameTransparentBackground = EditorGUILayout.Toggle("Transparent margin", s.frameTransparentBackground);
+                    if (!s.frameTransparentBackground)
+                        s.frameBackground = EditorGUILayout.ColorField(new GUIContent("Margin color"), s.frameBackground, true, false, false);
+                }
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
         static string TextArea(string label, string value)
         {
             EditorGUILayout.LabelField(label);
@@ -284,7 +315,7 @@ namespace Eigensoundlab.Schnapp.Editor
             using (new EditorGUI.DisabledScope(blocked))
             {
                 if (GUILayout.Button(label, GUILayout.Height(32)))
-                    SchnappCapture.Capture();
+                    EditorApplication.delayCall += () => SchnappCapture.Capture(); // run outside the GUI pass
             }
         }
 
@@ -310,6 +341,7 @@ namespace Eigensoundlab.Schnapp.Editor
                 EditorGUILayout.HelpBox("No captures yet.", MessageType.None);
                 return;
             }
+            EditorGUILayout.LabelField("Click a capture to preview it with its metadata. Double-click opens it in your default app.", EditorStyles.wordWrappedMiniLabel);
 
             int perRow = Mathf.Max(1, Mathf.FloorToInt((position.width - 24) / (ThumbWidth + 8)));
             for (int i = 0; i < m_Thumbs.Count; i += perRow)
@@ -330,19 +362,24 @@ namespace Eigensoundlab.Schnapp.Editor
                 GUI.DrawTexture(rect, thumb.Texture, ScaleMode.ScaleToFit);
             else
                 EditorGUI.DrawRect(rect, new Color(0f, 0f, 0f, 0.2f));
+            EditorGUIUtility.AddCursorRect(rect, MouseCursor.Zoom);
             var e = Event.current;
-            if (e.type == EventType.MouseDown && e.clickCount == 2 && rect.Contains(e.mousePosition))
+            if (e.type == EventType.MouseDown && e.button == 0 && rect.Contains(e.mousePosition))
             {
-                EditorUtility.OpenWithDefaultApp(thumb.Path);
+                var path = thumb.Path;
+                if (e.clickCount == 2)
+                    EditorUtility.OpenWithDefaultApp(path);
+                else
+                    EditorApplication.delayCall += () => SchnappPreviewWindow.Open(path);
                 e.Use();
             }
             GUILayout.Label(new GUIContent(Path.GetFileName(thumb.Path), thumb.Path), EditorStyles.miniLabel, GUILayout.Width(ThumbWidth));
             EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button("Show", EditorStyles.miniButtonLeft))
+            if (GUILayout.Button(new GUIContent("Folder", "Show the image in Explorer / Finder."), EditorStyles.miniButtonLeft))
                 EditorUtility.RevealInFinder(thumb.Path);
-            if (thumb.HasRecord && GUILayout.Button("Record", EditorStyles.miniButtonMid))
+            if (thumb.HasRecord && GUILayout.Button(new GUIContent("Meta", "Open the capture record (.schnapp.json) in your default app."), EditorStyles.miniButtonMid))
                 EditorUtility.OpenWithDefaultApp(thumb.Path + ".schnapp.json");
-            if (GUILayout.Button("Delete", EditorStyles.miniButtonRight))
+            if (GUILayout.Button(new GUIContent("Delete", "Delete the image, its framed copy and its capture record."), EditorStyles.miniButtonRight))
                 m_PendingDelete = thumb;
             EditorGUILayout.EndHorizontal();
             EditorGUILayout.EndVertical();
@@ -351,13 +388,16 @@ namespace Eigensoundlab.Schnapp.Editor
         void DeleteCapture(Thumb thumb)
         {
             var name = Path.GetFileName(thumb.Path);
-            if (!EditorUtility.DisplayDialog("Delete capture", $"Delete {name} and its capture record? This can't be undone.", "Delete", "Cancel"))
+            if (!EditorUtility.DisplayDialog("Delete capture", $"Delete {name}, its framed copy and its capture record? This can't be undone.", "Delete", "Cancel"))
                 return;
             try
             {
                 File.Delete(thumb.Path);
                 if (File.Exists(thumb.Path + ".schnapp.json"))
                     File.Delete(thumb.Path + ".schnapp.json");
+                var framed = SchnappThumbnails.FramedPath(thumb.Path);
+                if (File.Exists(framed))
+                    File.Delete(framed);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -376,23 +416,17 @@ namespace Eigensoundlab.Schnapp.Editor
             if (!Directory.Exists(folder))
                 return;
             var files = new DirectoryInfo(folder).GetFiles()
-                .Where(f => IsImage(f.Extension))
+                .Where(f => SchnappThumbnails.IsCaptureImage(f.Name))
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .Take(MaxThumbs);
             foreach (var file in files)
                 m_Thumbs.Add(LoadThumb(file.FullName));
         }
 
-        static bool IsImage(string extension)
-        {
-            var e = extension.ToLowerInvariant();
-            return e == ".png" || e == ".jpg" || e == ".jpeg";
-        }
-
         static Thumb LoadThumb(string path) => new Thumb
         {
             Path = path,
-            Texture = LoadThumbnail(path, ThumbWidth * 2),
+            Texture = SchnappThumbnails.Load(path, ThumbWidth * 2),
             HasRecord = File.Exists(path + ".schnapp.json")
         };
 
@@ -410,46 +444,5 @@ namespace Eigensoundlab.Schnapp.Editor
             thumb.Texture = null;
         }
 
-        static Texture2D LoadThumbnail(string path, int maxWidth)
-        {
-            byte[] bytes;
-            try
-            {
-                bytes = File.ReadAllBytes(path);
-            }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
-            {
-                return null;
-            }
-
-            var full = new Texture2D(2, 2, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-            if (!full.LoadImage(bytes))
-            {
-                DestroyImmediate(full);
-                return null;
-            }
-            if (full.width <= maxWidth)
-                return full;
-
-            int width = maxWidth;
-            int height = Mathf.Max(1, Mathf.RoundToInt(full.height * (maxWidth / (float)full.width)));
-            var copy = RenderTexture.GetTemporary(full.width, full.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-            RenderTexture small = null;
-            try
-            {
-                Graphics.Blit(full, copy);
-                small = SchnappRender.Resize(copy, width, height);
-                var thumbnail = SchnappRender.ReadBack(small, true);
-                thumbnail.hideFlags = HideFlags.HideAndDontSave;
-                return thumbnail;
-            }
-            finally
-            {
-                if (small != null && small != copy)
-                    RenderTexture.ReleaseTemporary(small);
-                RenderTexture.ReleaseTemporary(copy);
-                DestroyImmediate(full);
-            }
-        }
     }
 }

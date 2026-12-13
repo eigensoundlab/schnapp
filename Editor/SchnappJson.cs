@@ -233,5 +233,163 @@ namespace Eigensoundlab.Schnapp.Editor
         }
 
         static void Indent(StringBuilder sb, int level) => sb.Append(' ', level * 2);
+
+        /// <summary>
+        /// Parses JSON into objects as List&lt;KeyValuePair&lt;string, object&gt;&gt; (order kept), arrays as List&lt;object&gt;,
+        /// numbers as double, plus string, bool and null. Throws FormatException on invalid input.
+        /// </summary>
+        public static object Parse(string json)
+        {
+            int i = 0;
+            var value = ParseValue(json, ref i);
+            SkipWhitespace(json, ref i);
+            if (i != json.Length)
+                throw new FormatException("Unexpected text after JSON value at position " + i);
+            return value;
+        }
+
+        static object ParseValue(string s, ref int i)
+        {
+            SkipWhitespace(s, ref i);
+            if (i >= s.Length)
+                throw new FormatException("Unexpected end of JSON.");
+            switch (s[i])
+            {
+                case '{': return ParseObject(s, ref i);
+                case '[': return ParseArray(s, ref i);
+                case '"': return ParseString(s, ref i);
+                case 't': Expect(s, ref i, "true"); return true;
+                case 'f': Expect(s, ref i, "false"); return false;
+                case 'n': Expect(s, ref i, "null"); return null;
+                default: return ParseNumber(s, ref i);
+            }
+        }
+
+        static List<KeyValuePair<string, object>> ParseObject(string s, ref int i)
+        {
+            var result = new List<KeyValuePair<string, object>>();
+            i++; // {
+            SkipWhitespace(s, ref i);
+            if (i < s.Length && s[i] == '}')
+            {
+                i++;
+                return result;
+            }
+            while (true)
+            {
+                SkipWhitespace(s, ref i);
+                if (i >= s.Length || s[i] != '"')
+                    throw new FormatException("Expected a property name at position " + i);
+                var key = ParseString(s, ref i);
+                SkipWhitespace(s, ref i);
+                if (i >= s.Length || s[i] != ':')
+                    throw new FormatException("Expected ':' at position " + i);
+                i++;
+                result.Add(new KeyValuePair<string, object>(key, ParseValue(s, ref i)));
+                SkipWhitespace(s, ref i);
+                if (i < s.Length && s[i] == ',')
+                {
+                    i++;
+                    continue;
+                }
+                if (i < s.Length && s[i] == '}')
+                {
+                    i++;
+                    return result;
+                }
+                throw new FormatException("Expected ',' or '}' at position " + i);
+            }
+        }
+
+        static List<object> ParseArray(string s, ref int i)
+        {
+            var result = new List<object>();
+            i++; // [
+            SkipWhitespace(s, ref i);
+            if (i < s.Length && s[i] == ']')
+            {
+                i++;
+                return result;
+            }
+            while (true)
+            {
+                result.Add(ParseValue(s, ref i));
+                SkipWhitespace(s, ref i);
+                if (i < s.Length && s[i] == ',')
+                {
+                    i++;
+                    continue;
+                }
+                if (i < s.Length && s[i] == ']')
+                {
+                    i++;
+                    return result;
+                }
+                throw new FormatException("Expected ',' or ']' at position " + i);
+            }
+        }
+
+        static string ParseString(string s, ref int i)
+        {
+            var sb = new StringBuilder();
+            i++; // opening quote
+            while (i < s.Length)
+            {
+                char c = s[i++];
+                if (c == '"')
+                    return sb.ToString();
+                if (c != '\\')
+                {
+                    sb.Append(c);
+                    continue;
+                }
+                if (i >= s.Length)
+                    break;
+                char e = s[i++];
+                switch (e)
+                {
+                    case '"': sb.Append('"'); break;
+                    case '\\': sb.Append('\\'); break;
+                    case '/': sb.Append('/'); break;
+                    case 'b': sb.Append('\b'); break;
+                    case 'f': sb.Append('\f'); break;
+                    case 'n': sb.Append('\n'); break;
+                    case 'r': sb.Append('\r'); break;
+                    case 't': sb.Append('\t'); break;
+                    case 'u':
+                        if (i + 4 > s.Length || !int.TryParse(s.Substring(i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int code))
+                            throw new FormatException("Invalid \\u escape at position " + i);
+                        sb.Append((char)code);
+                        i += 4;
+                        break;
+                    default:
+                        throw new FormatException("Invalid escape at position " + i);
+                }
+            }
+            throw new FormatException("Unterminated string.");
+        }
+
+        static double ParseNumber(string s, ref int i)
+        {
+            int start = i;
+            while (i < s.Length && "+-0123456789.eE".IndexOf(s[i]) >= 0)
+                i++;
+            if (i == start || !double.TryParse(s.Substring(start, i - start), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                throw new FormatException("Invalid value at position " + start);
+            return value;
+        }
+
+        static void Expect(string s, ref int i, string literal)
+        {
+            if (string.CompareOrdinal(s, i, literal, 0, literal.Length) != 0)
+                throw new FormatException("Invalid value at position " + i);
+            i += literal.Length;
+        }
+
+        static void SkipWhitespace(string s, ref int i)
+        {
+            while (i < s.Length && char.IsWhiteSpace(s[i]))
+                i++;
+        }
     }
 }

@@ -26,6 +26,11 @@ namespace Eigensoundlab.Schnapp.Editor
         public int? Frame;
         public float? TimeSeconds;
         public Rect? SafeArea;
+        public bool Simulated;
+        public string Device;
+        public string Orientation;
+        public float? Dpi;
+        public List<object> Variants = new List<object>();
         public List<string> CleanRules;
         public Dictionary<string, object> State;
         public Dictionary<string, object> Parameters;
@@ -61,7 +66,8 @@ namespace Eigensoundlab.Schnapp.Editor
                 .Set("height", height)
                 .Set("hasAlpha", hasAlpha)
                 .Set("colorSpace", "sRGB")
-                .Set("sha256", Sha256(bytes)));
+                .Set("sha256", Sha256(bytes))
+                .Set("variants", c.Variants));
 
             var capture = new JObj()
                 .Set("mode", c.Mode)
@@ -69,6 +75,10 @@ namespace Eigensoundlab.Schnapp.Editor
                 .Set("preset", c.PresetId)
                 .Set("aspect", Aspect(width, height))
                 .Set("supersample", c.Supersample)
+                .Set("device", c.Device)
+                .Set("simulated", c.Simulated ? (object)true : null)
+                .Set("orientation", c.Orientation)
+                .Set("dpi", c.Dpi)
                 .Set("cleanRules", c.CleanRules)
                 .Set("paused", c.Paused)
                 .Set("frame", c.Frame)
@@ -88,9 +98,12 @@ namespace Eigensoundlab.Schnapp.Editor
                 .Set("qualityLevel", QualityLevelName())
                 .Set("inEditor", true));
 
+            var target = EditorUserBuildSettings.activeBuildTarget;
             var project = new JObj()
                 .Set("name", Application.productName)
-                .Set("version", Application.version);
+                .Set("version", Application.version)
+                .Set("build", BuildNumber(target))
+                .Set("applicationId", ApplicationId(target));
             if (s.recordGit)
             {
                 var git = SchnappGit.Read();
@@ -215,6 +228,34 @@ namespace Eigensoundlab.Schnapp.Editor
             }
             return list;
         }
+
+        /// <summary>Build number of the active build target, where the platform has one.</summary>
+        static string BuildNumber(BuildTarget target)
+        {
+            switch (target)
+            {
+                case BuildTarget.iOS:
+                    return PlayerSettings.iOS.buildNumber;
+                case BuildTarget.tvOS:
+                    return PlayerSettings.tvOS.buildNumber;
+                case BuildTarget.StandaloneOSX:
+                    return PlayerSettings.macOS.buildNumber;
+                case BuildTarget.Android:
+                    return PlayerSettings.Android.bundleVersionCode.ToString(CultureInfo.InvariantCulture);
+                default:
+                    return null;
+            }
+        }
+
+        static string ApplicationId(BuildTarget target)
+        {
+            var group = BuildPipeline.GetBuildTargetGroup(target);
+            if (group == BuildTargetGroup.Unknown)
+                return null;
+            return PlayerSettings.GetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.FromBuildTargetGroup(group));
+        }
+
+        internal static string Sha256Hex(byte[] bytes) => Sha256(bytes);
 
         static string RenderPipelineName()
         {

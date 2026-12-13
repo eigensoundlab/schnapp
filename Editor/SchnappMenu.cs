@@ -17,10 +17,10 @@ namespace Eigensoundlab.Schnapp.Editor
 
         // Ctrl+Shift+K on Windows/Linux, Cmd+Shift+K on macOS. Rebind in Edit > Shortcuts > Schnapp.
         [Shortcut(ShortcutId, KeyCode.K, ShortcutModifiers.Action | ShortcutModifiers.Shift)]
-        static void CaptureShortcut() => SchnappCapture.Capture();
+        static void CaptureShortcut() => EditorApplication.delayCall += () => SchnappCapture.Capture();
 
         [MenuItem("Tools/Schnapp/Capture", priority = 0)]
-        static void CaptureMenu() => SchnappCapture.Capture();
+        static void CaptureMenu() => EditorApplication.delayCall += () => SchnappCapture.Capture();
 
         [MenuItem("Tools/Schnapp/Open Window", priority = 1)]
         static void OpenWindow() => SchnappWindow.Open();
