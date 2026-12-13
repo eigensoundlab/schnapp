@@ -1,6 +1,6 @@
 {
   "name": "com.eigensoundlab.schnapp",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "displayName": "Schnapp",
   "description": "Clean, context-rich snapshots of the app area at exact store and devlog sizes, with engine-neutral capture records (engine, build, scene, camera, state, caption, alt text, license, research parameters).",
   "unity": "6000.0",

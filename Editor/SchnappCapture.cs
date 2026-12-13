@@ -1,0 +1,252 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace Eigensoundlab.Schnapp.Editor
+{
+    /// <summary>Takes captures with the current <see cref="SchnappSettings"/>.</summary>
+    public static class SchnappCapture
+    {
+        public const string GameViewPresetId = "gameview";
+        public const string CustomPresetId = "custom";
+
+        /// <summary>Raised after a capture is saved, with the full image path.</summary>
+        public static event Action<string> Captured;
+
+        /// <summary>Captures with the current settings.</summary>
+        /// <param name="label">Optional label stored in the record and available as {label} in file names.</param>
+        public static void Capture(string label = null)
+        {
+            var settings = SchnappSettings.instance;
+            try
+            {
+                if (settings.mode == CaptureMode.GameView)
+                    CaptureGameView(settings, label);
+                else
+                    CaptureCamera(settings, label);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError("[Schnapp] Capture failed: " + e.Message);
+                Debug.LogException(e);
+            }
+        }
+
+        /// <summary>Size a Camera-mode capture will have, before supersampling.</summary>
+        public static bool TryGetTargetSize(SchnappSettings settings, out int width, out int height, out string presetId)
+        {
+            presetId = settings.presetId;
+            width = height = 0;
+            if (presetId == CustomPresetId)
+            {
+                width = settings.customWidth;
+                height = settings.customHeight;
+            }
+            else
+            {
+                var preset = SchnappPresets.Find(presetId);
+                if (preset != null)
+                {
+                    width = preset.width;
+                    height = preset.height;
+                }
+                else
+                {
+                    var size = Handles.GetMainGameViewSize();
+                    width = Mathf.RoundToInt(size.x);
+                    height = Mathf.RoundToInt(size.y);
+                    presetId = GameViewPresetId;
+                }
+            }
+            return width > 0 && height > 0;
+        }
+
+        static void CaptureGameView(SchnappSettings settings, string label)
+        {
+            if (!EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("[Schnapp] Game view capture works in Play mode. Switch to Camera mode to capture in Edit mode.");
+                return;
+            }
+            if (EditorApplication.isPaused)
+            {
+                Debug.LogWarning("[Schnapp] Game view capture can't run while Play mode is paused. Unpause, or use Camera mode, which also works while paused.");
+                return;
+            }
+
+            int supersample = Mathf.Clamp(settings.supersample, 1, 8);
+            var context = NewContext("gameView", label, supersample, Camera.main);
+            SchnappClean.State clean = null;
+
+            SchnappFrameGrabber.Grab(supersample,
+                before: () => clean = SchnappClean.Hide(settings.excludeLayers),
+                after: () => SchnappClean.Restore(clean),
+                onFrame: texture =>
+                {
+                    if (texture == null)
+                    {
+                        Debug.LogError("[Schnapp] The Game view returned no image.");
+                        return;
+                    }
+                    context.CleanRules = clean?.Rules;
+                    context.SafeArea = SafeAreaInImage(supersample);
+                    var image = settings.keepAlpha ? texture : SchnappRender.DropAlpha(texture);
+                    context.PresetId = MatchPreset(settings, image.width, image.height);
+                    Save(image, context, settings);
+                });
+        }
+
+        static void CaptureCamera(SchnappSettings settings, string label)
+        {
+            var camera = FindCamera(settings.cameraName);
+            if (camera == null)
+            {
+                Debug.LogWarning("[Schnapp] No camera found. Tag a camera MainCamera or pick one in Window > Schnapp.");
+                return;
+            }
+            if (!TryGetTargetSize(settings, out int width, out int height, out string presetId))
+            {
+                Debug.LogWarning("[Schnapp] The capture size is not valid.");
+                return;
+            }
+            int supersample = Mathf.Clamp(settings.supersample, 1, 8);
+            int max = SystemInfo.maxTextureSize;
+            if (width * supersample > max || height * supersample > max)
+            {
+                Debug.LogWarning($"[Schnapp] {width * supersample}x{height * supersample} exceeds this GPU's texture limit ({max}). Lower the supersampling.");
+                return;
+            }
+
+            var context = NewContext("camera", label, supersample, camera);
+            context.PresetId = presetId;
+
+            var clean = SchnappClean.Hide(settings.excludeLayers);
+            Texture2D image;
+            try
+            {
+                image = SchnappRender.RenderCamera(camera, width, height, supersample, settings.keepAlpha);
+            }
+            finally
+            {
+                SchnappClean.Restore(clean);
+            }
+            context.CleanRules = clean.Rules;
+            Save(image, context, settings);
+        }
+
+        static CaptureContext NewContext(string mode, string label, int supersample, Camera camera)
+        {
+            var scene = SceneManager.GetActiveScene();
+            var context = new CaptureContext
+            {
+                Mode = mode,
+                Label = string.IsNullOrWhiteSpace(label) ? null : label.Trim(),
+                Supersample = supersample,
+                SceneName = scene.IsValid() ? scene.name : null,
+                ScenePath = scene.IsValid() ? scene.path : null,
+                Camera = camera,
+                State = new Dictionary<string, object>(),
+                Parameters = new Dictionary<string, object>()
+            };
+            if (EditorApplication.isPlaying)
+            {
+                context.Paused = EditorApplication.isPaused;
+                context.Frame = Time.frameCount;
+                context.TimeSeconds = Time.time;
+                foreach (var pair in Schnapp.State)
+                    context.State[pair.Key] = pair.Value;
+                foreach (var pair in Schnapp.Parameters)
+                    context.Parameters[pair.Key] = pair.Value;
+            }
+            return context;
+        }
+
+        /// <summary>Screen.safeArea converted to image pixels with a top-left origin; null when it covers the whole screen.</summary>
+        static Rect? SafeAreaInImage(int supersample)
+        {
+            var area = Screen.safeArea;
+            if (area.x <= 0 && area.y <= 0 && area.width >= Screen.width && area.height >= Screen.height)
+                return null;
+            float top = Screen.height - (area.y + area.height);
+            return new Rect(area.x * supersample, top * supersample, area.width * supersample, area.height * supersample);
+        }
+
+        static string MatchPreset(SchnappSettings settings, int width, int height)
+        {
+            if (settings.presetId == GameViewPresetId)
+                return GameViewPresetId;
+            int expectedWidth, expectedHeight;
+            if (settings.presetId == CustomPresetId)
+            {
+                expectedWidth = settings.customWidth;
+                expectedHeight = settings.customHeight;
+            }
+            else
+            {
+                var preset = SchnappPresets.Find(settings.presetId);
+                if (preset == null)
+                    return GameViewPresetId;
+                expectedWidth = preset.width;
+                expectedHeight = preset.height;
+            }
+            if (width == expectedWidth && height == expectedHeight)
+                return settings.presetId;
+            Debug.LogWarning($"[Schnapp] Captured {width}x{height}, but the selected size is {expectedWidth}x{expectedHeight}. " +
+                             "Set the Game view resolution (or supersampling) to match, or use Camera mode for exact sizes. Recorded as Game view size.");
+            return GameViewPresetId;
+        }
+
+        internal static Camera FindCamera(string name)
+        {
+            var cameras = Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+            if (!string.IsNullOrEmpty(name))
+            {
+                foreach (var camera in cameras)
+                {
+                    if (camera.name == name)
+                        return camera;
+                }
+            }
+            if (Camera.main != null)
+                return Camera.main;
+            return cameras.Length > 0 ? cameras[0] : null;
+        }
+
+        static void Save(Texture2D image, CaptureContext context, SchnappSettings settings)
+        {
+            try
+            {
+                bool png = settings.format == ImageFormat.Png;
+                var bytes = png ? image.EncodeToPNG() : image.EncodeToJPG(Mathf.Clamp(settings.jpgQuality, 1, 100));
+                var folder = SchnappPaths.OutputFolder(settings);
+                Directory.CreateDirectory(folder);
+                var baseName = SchnappPaths.FileName(settings, context, image.width, image.height);
+                var path = SchnappPaths.UniqueFile(folder, baseName, png ? ".png" : ".jpg");
+                File.WriteAllBytes(path, bytes);
+
+                if (settings.profile != ExportProfile.Store)
+                {
+                    bool hasAlpha = png && image.format == TextureFormat.RGBA32;
+                    var json = SchnappRecord.Build(context, settings, Path.GetFileName(path), bytes, image.width, image.height, hasAlpha);
+                    File.WriteAllText(path + ".schnapp.json", json, new UTF8Encoding(false));
+                }
+
+                Debug.Log($"[Schnapp] Saved {image.width}x{image.height} capture: {path}");
+                if (SchnappPaths.IsInsideAssets(path))
+                    AssetDatabase.Refresh();
+                if (settings.revealAfterCapture)
+                    EditorUtility.RevealInFinder(path);
+                Captured?.Invoke(path);
+            }
+            finally
+            {
+                Object.DestroyImmediate(image);
+            }
+        }
+    }
+}

@@ -6,4 +6,11 @@ and [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- Package skeleton.
+- Game View capture (Play mode) and Camera capture (exact size, 1x/2x/4x supersampling, Edit mode and paused Play mode).
+- Store and desktop presets (copy of `spec/presets.json`), Game view size and custom sizes.
+- Clean captures: `ExcludeFromSchnapp` component and hidden layers, for the capture frame only.
+- Capture records (`<image>.schnapp.json`, spec 0.1) with SHA-256, git info, camera pose, state, annotation and research data.
+- Export profiles: Archive, Devlog, Store. Alpha removed by default.
+- Window > Schnapp with settings, capture button and recent captures (show, open record, delete).
+- Rebindable shortcut Ctrl/Cmd+Shift+K, Tools > Schnapp menu.
+- Runtime API: `Schnapp.Capture(label)`, `Schnapp.SetState`, `Schnapp.SetParameter`.

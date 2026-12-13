@@ -1,0 +1,72 @@
+{
+  "specVersion": "0.1",
+  "description": "Capture presets grouped by aspect ratio. Store sizes change: each store preset records where it came from and when it was last checked. Verify against the store before a submission.",
+  "groups": [
+    {
+      "id": "desktop-16x9",
+      "label": "Desktop 16:9",
+      "aspect": "16:9",
+      "presets": [
+        { "id": "desktop-1080p", "label": "1920 x 1080", "width": 1920, "height": 1080 },
+        { "id": "desktop-1440p", "label": "2560 x 1440", "width": 2560, "height": 1440 },
+        { "id": "desktop-2160p", "label": "3840 x 2160 (4K)", "width": 3840, "height": 2160 },
+        { "id": "steam-screenshot", "label": "Steam screenshot", "width": 1920, "height": 1080, "store": "steam" }
+      ]
+    },
+    {
+      "id": "iphone",
+      "label": "iPhone (tall)",
+      "aspect": "1320:2868",
+      "presets": [
+        {
+          "id": "appstore-iphone-6.9-portrait", "label": "App Store iPhone 6.9\" portrait",
+          "width": 1320, "height": 2868, "store": "apple", "alpha": false,
+          "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+          "checked": "2026-12"
+        },
+        {
+          "id": "appstore-iphone-6.9-landscape", "label": "App Store iPhone 6.9\" landscape",
+          "width": 2868, "height": 1320, "store": "apple", "alpha": false,
+          "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+          "checked": "2026-12"
+        }
+      ]
+    },
+    {
+      "id": "ipad",
+      "label": "iPad",
+      "aspect": "2064:2752",
+      "presets": [
+        {
+          "id": "appstore-ipad-13-portrait", "label": "App Store iPad 13\" portrait",
+          "width": 2064, "height": 2752, "store": "apple", "alpha": false,
+          "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+          "checked": "2026-12"
+        },
+        {
+          "id": "appstore-ipad-13-landscape", "label": "App Store iPad 13\" landscape",
+          "width": 2752, "height": 2064, "store": "apple", "alpha": false,
+          "source": "https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications",
+          "checked": "2026-12"
+        }
+      ]
+    },
+    {
+      "id": "android-phone",
+      "label": "Android phone 9:16",
+      "aspect": "9:16",
+      "presets": [
+        { "id": "play-phone-portrait", "label": "Google Play phone portrait", "width": 1080, "height": 1920, "store": "google-play" },
+        { "id": "play-phone-landscape", "label": "Google Play phone landscape", "width": 1920, "height": 1080, "store": "google-play" }
+      ]
+    },
+    {
+      "id": "itch",
+      "label": "itch.io",
+      "aspect": "63:50",
+      "presets": [
+        { "id": "itch-cover", "label": "itch.io cover image", "width": 630, "height": 500, "store": "itch" }
+      ]
+    }
+  ]
+}
