@@ -9,6 +9,7 @@ namespace Eigensoundlab.Schnapp.Editor
     internal static class SchnappMenu
     {
         internal const string ShortcutId = "Schnapp/Capture";
+        internal const string RepositoryUrl = "https://github.com/eigensoundlab/schnapp";
 
         static SchnappMenu()
         {
@@ -31,6 +32,15 @@ namespace Eigensoundlab.Schnapp.Editor
             var folder = SchnappPaths.OutputFolder(SchnappSettings.instance);
             System.IO.Directory.CreateDirectory(folder);
             EditorUtility.RevealInFinder(folder);
+        }
+
+        [MenuItem("Tools/Schnapp/About Schnapp", priority = 100)]
+        static void About()
+        {
+            var message = $"Schnapp {SchnappRecord.ToolVersion()}\nCapture record spec {SchnappRecord.SpecVersion}\n\n" +
+                          "Daniel Sandner, Eigensound (eigensound.com)\nORCID 0000-0002-1041-814X\n\nApache License 2.0";
+            if (!EditorUtility.DisplayDialog("About Schnapp", message, "Close", "Open on GitHub"))
+                Application.OpenURL(RepositoryUrl);
         }
 
         internal static string ShortcutLabel()

@@ -35,6 +35,21 @@ namespace Eigensoundlab.Schnapp.Editor
         Always
     }
 
+    public enum FrameStyle
+    {
+        /// <summary>Rounded body and screen corners, no notch or buttons.</summary>
+        Generic,
+        /// <summary>Your own PNG with a transparent screen opening.</summary>
+        CustomPng
+    }
+
+    public enum FrameBackground
+    {
+        Transparent,
+        Solid,
+        Gradient
+    }
+
     /// <summary>Per-user Schnapp settings, stored in UserSettings/Schnapp.asset (not shared through version control).</summary>
     [FilePath("UserSettings/Schnapp.asset", FilePathAttribute.Location.ProjectFolder)]
     public sealed class SchnappSettings : ScriptableSingleton<SchnappSettings>
@@ -63,12 +78,24 @@ namespace Eigensoundlab.Schnapp.Editor
 
         // Frame (writes an extra <name>.framed.png; the original keeps its exact size)
         public FrameMode frameMode = FrameMode.Off;
+        public FrameStyle frameStyle = FrameStyle.Generic;
         public float frameBezelPercent = 3f;
         public float frameCornerPercent = 6f;
-        public float frameMarginPercent = 4f;
         public Color frameColor = new Color(0.07f, 0.07f, 0.08f, 1f);
-        public bool frameTransparentBackground = true;
-        public Color frameBackground = Color.white;
+        public bool frameShading = true;
+        public string customFramePath = "";
+        public bool customFrameAutoDetect = true;
+        public bool customFrameAutoRotate = true;
+        public RectInt customScreenRect = new RectInt(0, 0, 0, 0);
+        // Promo styling, for both frame styles
+        public float frameMarginPercent = 6f;
+        public bool frameShadow = true;
+        public float frameShadowOpacity = 0.35f;
+        public float frameShadowBlurPercent = 3f;
+        public float frameShadowOffsetPercent = 1.5f;
+        public FrameBackground frameBackgroundMode = FrameBackground.Transparent;
+        public Color frameBackgroundTop = new Color(0.93f, 0.94f, 0.96f, 1f);
+        public Color frameBackgroundBottom = new Color(0.76f, 0.79f, 0.85f, 1f);
 
         // Annotation
         public string title = "";

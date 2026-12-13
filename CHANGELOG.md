@@ -15,7 +15,10 @@ and [Semantic Versioning](https://semver.org/).
 - Rebindable shortcut Ctrl/Cmd+Shift+K, Tools > Schnapp menu.
 - Runtime API: `Schnapp.Capture(label)`, `Schnapp.SetState`, `Schnapp.SetParameter`.
 - Schnapp Preview window: click a thumbnail to see the image with its capture record.
-- Optional generic device frame, written as `<name>.framed.png` and listed in `media.variants`.
+- Optional device frame, written as `<name>.framed.png` (always PNG with alpha) and listed in `media.variants`:
+  generic frame with 3D shading, or a custom PNG frame with automatic screen detection and rotation.
+- Promo styling for frames: margin, soft drop shadow, transparent, solid or gradient background.
+- Version shown in the Schnapp window footer and in Tools > Schnapp > About Schnapp.
 - Records include build number, application id, and simulated device, orientation and dpi from the Device Simulator.
 
 ### Fixed

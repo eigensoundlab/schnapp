@@ -277,7 +277,7 @@ namespace Eigensoundlab.Schnapp.Editor
             return level >= 0 && level < names.Length ? names[level] : null;
         }
 
-        static string ToolVersion()
+        internal static string ToolVersion()
         {
             var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(SchnappRecord).Assembly);
             return package != null ? package.version : PackageVersion;
