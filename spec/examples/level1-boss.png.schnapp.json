@@ -39,6 +39,8 @@
   "project": {
     "name": "Example Game",
     "version": "0.4.2",
+    "build": "42",
+    "applicationId": "com.eigensound.example",
     "repository": "https://github.com/eigensoundlab/example-game",
     "branch": "main"
   },

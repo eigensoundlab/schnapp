@@ -27,6 +27,14 @@ namespace Eigensoundlab.Schnapp.Editor
         Store
     }
 
+    public enum FrameMode
+    {
+        Off,
+        /// <summary>Only captures taken while the Device Simulator is active.</summary>
+        SimulatorOnly,
+        Always
+    }
+
     /// <summary>Per-user Schnapp settings, stored in UserSettings/Schnapp.asset (not shared through version control).</summary>
     [FilePath("UserSettings/Schnapp.asset", FilePathAttribute.Location.ProjectFolder)]
     public sealed class SchnappSettings : ScriptableSingleton<SchnappSettings>
@@ -52,6 +60,15 @@ namespace Eigensoundlab.Schnapp.Editor
         public string fileNameTemplate = DefaultTemplate;
         public bool recordGit = true;
         public bool revealAfterCapture;
+
+        // Frame (writes an extra <name>.framed.png; the original keeps its exact size)
+        public FrameMode frameMode = FrameMode.Off;
+        public float frameBezelPercent = 3f;
+        public float frameCornerPercent = 6f;
+        public float frameMarginPercent = 4f;
+        public Color frameColor = new Color(0.07f, 0.07f, 0.08f, 1f);
+        public bool frameTransparentBackground = true;
+        public Color frameBackground = Color.white;
 
         // Annotation
         public string title = "";

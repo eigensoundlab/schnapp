@@ -95,6 +95,7 @@ namespace Eigensoundlab.Schnapp.Editor
                     }
                     context.CleanRules = clean?.Rules;
                     context.SafeArea = SafeAreaInImage(supersample);
+                    ReadSimulator(context);
                     var image = settings.keepAlpha ? texture : SchnappRender.DropAlpha(texture);
                     context.PresetId = MatchPreset(settings, image.width, image.height);
                     Save(image, context, settings);
@@ -166,13 +167,32 @@ namespace Eigensoundlab.Schnapp.Editor
             return context;
         }
 
-        /// <summary>Screen.safeArea converted to image pixels with a top-left origin; null when it covers the whole screen.</summary>
+        /// <summary>
+        /// The UnityEngine.Device APIs return simulated values while the Device Simulator is active and the
+        /// regular ones otherwise, so a different device model means the capture came from the Simulator.
+        /// </summary>
+        static void ReadSimulator(CaptureContext context)
+        {
+            var simulatedModel = UnityEngine.Device.SystemInfo.deviceModel;
+            if (string.IsNullOrEmpty(simulatedModel) || simulatedModel == SystemInfo.deviceModel)
+                return;
+            context.Simulated = true;
+            context.Mode = "simulator";
+            context.Device = simulatedModel;
+            context.Orientation = UnityEngine.Device.Screen.orientation.ToString();
+            float dpi = UnityEngine.Device.Screen.dpi;
+            context.Dpi = dpi > 0f ? dpi : (float?)null;
+        }
+
+        /// <summary>Safe area converted to image pixels with a top-left origin; null when it covers the whole screen.</summary>
         static Rect? SafeAreaInImage(int supersample)
         {
-            var area = Screen.safeArea;
-            if (area.x <= 0 && area.y <= 0 && area.width >= Screen.width && area.height >= Screen.height)
+            var area = UnityEngine.Device.Screen.safeArea;
+            int screenWidth = UnityEngine.Device.Screen.width;
+            int screenHeight = UnityEngine.Device.Screen.height;
+            if (area.x <= 0 && area.y <= 0 && area.width >= screenWidth && area.height >= screenHeight)
                 return null;
-            float top = Screen.height - (area.y + area.height);
+            float top = screenHeight - (area.y + area.height);
             return new Rect(area.x * supersample, top * supersample, area.width * supersample, area.height * supersample);
         }
 
@@ -217,6 +237,28 @@ namespace Eigensoundlab.Schnapp.Editor
             return cameras.Length > 0 ? cameras[0] : null;
         }
 
+        static void WriteFramed(Texture2D image, string path, CaptureContext context, SchnappSettings settings)
+        {
+            var framed = SchnappFrame.Apply(image, settings);
+            try
+            {
+                var bytes = framed.EncodeToPNG();
+                var framedPath = SchnappThumbnails.FramedPath(path);
+                File.WriteAllBytes(framedPath, bytes);
+                context.Variants.Add(new JObj()
+                    .Set("file", Path.GetFileName(framedPath))
+                    .Set("role", "framed")
+                    .Set("format", "png")
+                    .Set("width", framed.width)
+                    .Set("height", framed.height)
+                    .Set("sha256", SchnappRecord.Sha256Hex(bytes)));
+            }
+            finally
+            {
+                Object.DestroyImmediate(framed);
+            }
+        }
+
         static void Save(Texture2D image, CaptureContext context, SchnappSettings settings)
         {
             try
@@ -228,6 +270,9 @@ namespace Eigensoundlab.Schnapp.Editor
                 var baseName = SchnappPaths.FileName(settings, context, image.width, image.height);
                 var path = SchnappPaths.UniqueFile(folder, baseName, png ? ".png" : ".jpg");
                 File.WriteAllBytes(path, bytes);
+
+                if (settings.frameMode == FrameMode.Always || (settings.frameMode == FrameMode.SimulatorOnly && context.Simulated))
+                    WriteFramed(image, path, context, settings);
 
                 if (settings.profile != ExportProfile.Store)
                 {

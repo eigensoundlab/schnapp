@@ -22,7 +22,8 @@ captures from all of them.
 - [x] Unity: sidecar capture records, SHA-256, git commit detection
 - [x] Unity: window with recent captures (show, open record, delete)
 - [ ] Unity: multi-ratio framing guides and safe-area overlay on the Game view
-- [ ] Unity: confirm Device Simulator app-area capture
+- [x] Unity: Device Simulator app-area capture, simulated device in records
+- [x] Unity: preview window with capture record, optional generic device frame
 - [x] Unity: Shortcut Manager hotkey, runtime `Schnapp.Capture("id")` with custom state
 
 ## 0.2 — Video and batch

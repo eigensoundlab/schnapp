@@ -23,10 +23,10 @@ Sections, all optional except `schnapp` and `media`:
 | Section | What it holds |
 |---|---|
 | `schnapp` | Spec version, UUID, timestamp, tool, export profile applied |
-| `media` | File, kind, format, size, alpha, color space, SHA-256 |
-| `capture` | Mode, label, preset, aspect, supersampling, device, safe area (top-left origin), clean rules, frame/time |
+| `media` | File, kind, format, size, alpha, color space, SHA-256, variants (e.g. framed copy) |
+| `capture` | Mode, label, preset, aspect, supersampling, device, simulated, orientation, dpi, safe area (top-left origin), clean rules, frame/time |
 | `environment` | Engine and version, render pipeline, graphics API, build target, quality level |
-| `project` | Name, version, repository, branch, commit, dirty flag |
+| `project` | Name, version, build number, application id, repository, branch, commit, dirty flag |
 | `scene` | Scene path, camera pose and projection (with coordinate system), free-form game state |
 | `annotation` | Title, caption, alt text, tags, creators (with ORCID), image license (SPDX), language |
 | `research` | Experiment, condition, trial, seed, parameters, related identifiers (DataCite relations) |

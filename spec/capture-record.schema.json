@@ -49,7 +49,24 @@
         "hasAlpha": { "type": "boolean" },
         "colorSpace": { "type": "string", "examples": ["sRGB", "linear", "Display P3"] },
         "durationSeconds": { "type": "number", "minimum": 0, "description": "Video only." },
-        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Integrity hash of the media file." }
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Integrity hash of the media file." },
+        "variants": {
+          "description": "Derived files made from this capture, e.g. a framed copy.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["file", "role"],
+            "additionalProperties": false,
+            "properties": {
+              "file": { "type": "string" },
+              "role": { "type": "string", "examples": ["framed", "thumbnail", "store-export"] },
+              "format": { "type": "string" },
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 },
+              "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+            }
+          }
+        }
       }
     },
     "capture": {
@@ -64,7 +81,10 @@
         "preset": { "type": "string", "description": "Preset id from presets.json, 'gameview' (Game view size) or 'custom'." },
         "aspect": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:[0-9]+(\\.[0-9]+)?$", "examples": ["16:9", "4:3"] },
         "supersample": { "type": "number", "minimum": 1 },
-        "device": { "type": "string", "description": "Simulated or physical device, if any.", "examples": ["iPhone 17 Pro Max"] },
+        "device": { "type": "string", "description": "Simulated or physical device model, if any.", "examples": ["iPhone17,2"] },
+        "simulated": { "type": "boolean", "description": "Captured from a device simulator (e.g. Unity's Device Simulator)." },
+        "orientation": { "type": "string", "examples": ["Portrait", "LandscapeLeft"] },
+        "dpi": { "type": "number", "minimum": 0 },
         "safeArea": {
           "type": "object",
           "description": "Safe area in pixels of the captured image, origin top-left.",
@@ -109,7 +129,9 @@
       "additionalProperties": false,
       "properties": {
         "name": { "type": "string" },
-        "version": { "type": "string" },
+        "version": { "type": "string", "description": "App version shown to users." },
+        "build": { "type": "string", "description": "Platform build number (iOS/tvOS/macOS build number, Android version code)." },
+        "applicationId": { "type": "string", "description": "Bundle or package identifier.", "examples": ["com.eigensound.example"] },
         "repository": { "type": "string", "format": "uri" },
         "branch": { "type": "string" },
         "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },

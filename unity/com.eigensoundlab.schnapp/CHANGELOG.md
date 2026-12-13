@@ -14,3 +14,9 @@ and [Semantic Versioning](https://semver.org/).
 - Window > Schnapp with settings, capture button and recent captures (show, open record, delete).
 - Rebindable shortcut Ctrl/Cmd+Shift+K, Tools > Schnapp menu.
 - Runtime API: `Schnapp.Capture(label)`, `Schnapp.SetState`, `Schnapp.SetParameter`.
+- Schnapp Preview window: click a thumbnail to see the image with its capture record.
+- Optional generic device frame, written as `<name>.framed.png` and listed in `media.variants`.
+- Records include build number, application id, and simulated device, orientation and dpi from the Device Simulator.
+
+### Fixed
+- "EndLayoutGroup: BeginLayoutGroup must be called first" after capturing from the window button.
