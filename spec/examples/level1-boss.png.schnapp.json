@@ -1,0 +1,77 @@
+{
+  "schnapp": {
+    "specVersion": "0.1",
+    "id": "3f6c2a9e-8b1d-4c57-9e2a-1d7b5f0c4a11",
+    "createdAt": "2026-12-13T22:10:00+01:00",
+    "tool": { "name": "schnapp-unity", "version": "0.1.0" },
+    "profile": "devlog",
+    "strippedFields": ["/project/commit", "/project/dirty"]
+  },
+  "media": {
+    "file": "level1-boss.png",
+    "kind": "image",
+    "format": "png",
+    "width": 1920,
+    "height": 1080,
+    "hasAlpha": false,
+    "colorSpace": "sRGB",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "capture": {
+    "mode": "camera",
+    "preset": "desktop-1080p",
+    "aspect": "16:9",
+    "supersample": 2,
+    "cleanRules": ["layer:DebugUI", "component:FpsCounter"],
+    "paused": true,
+    "frame": 18342,
+    "timeSeconds": 305.7
+  },
+  "environment": {
+    "engine": { "name": "Unity", "version": "6000.6.6f1" },
+    "renderPipeline": "URP",
+    "graphicsApi": "Direct3D12",
+    "buildTarget": "StandaloneWindows64",
+    "qualityLevel": "High",
+    "inEditor": true
+  },
+  "project": {
+    "name": "Example Game",
+    "version": "0.4.2",
+    "repository": "https://github.com/eigensoundlab/example-game",
+    "branch": "main"
+  },
+  "scene": {
+    "name": "Level1",
+    "path": "Assets/Scenes/Level1.unity",
+    "camera": {
+      "name": "Main Camera",
+      "position": [12.5, 3.2, -8.0],
+      "rotation": [0.05, 0.38, -0.02, 0.92],
+      "projection": "perspective",
+      "fieldOfView": 60,
+      "near": 0.3,
+      "far": 1000,
+      "coordinateSystem": "left-handed, Y-up (Unity)"
+    },
+    "state": { "level": 1, "difficulty": "normal", "bossPhase": 2 }
+  },
+  "annotation": {
+    "title": "Boss intro, phase 2",
+    "caption": "New lighting pass on the level 1 boss arena.",
+    "alt": "A dim stone arena lit by orange braziers; a large armored figure stands at the far end facing the player.",
+    "tags": ["devlog", "lighting", "level1"],
+    "creators": [
+      { "name": "Daniel Sandner", "orcid": "https://orcid.org/0000-0002-1041-814X", "url": "https://eigensound.com" }
+    ],
+    "license": "CC-BY-4.0",
+    "language": "en"
+  },
+  "research": {
+    "seed": 42,
+    "parameters": { "fogDensity": 0.02, "exposure": 1.1 }
+  },
+  "links": [
+    { "rel": "devlog", "href": "https://eigensound.com" }
+  ]
+}

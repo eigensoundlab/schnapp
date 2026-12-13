@@ -1,0 +1,226 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eigensoundlab/schnapp/spec/capture-record.schema.json",
+  "title": "Schnapp capture record",
+  "description": "Engine-neutral context of one capture (still image or video clip). Stored as a sidecar '<file>.schnapp.json' and optionally embedded as XMP. Spec version 0.1 (draft).",
+  "type": "object",
+  "required": ["schnapp", "media"],
+  "additionalProperties": false,
+  "properties": {
+    "schnapp": {
+      "description": "Record header.",
+      "type": "object",
+      "required": ["specVersion", "id", "createdAt"],
+      "additionalProperties": false,
+      "properties": {
+        "specVersion": { "type": "string", "const": "0.1" },
+        "id": { "type": "string", "format": "uuid", "description": "Unique id of this capture." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ISO 8601 with UTC offset." },
+        "tool": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "examples": ["schnapp-unity", "schnapp-godot", "schnapp-blender"] },
+            "version": { "type": "string" }
+          }
+        },
+        "profile": {
+          "description": "Export profile applied to this record. 'store' records are normally not exported at all.",
+          "enum": ["archive", "devlog", "store"]
+        },
+        "strippedFields": {
+          "description": "JSON pointers of fields removed by the export profile.",
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "media": {
+      "description": "The captured file.",
+      "type": "object",
+      "required": ["file", "kind", "format", "width", "height"],
+      "additionalProperties": false,
+      "properties": {
+        "file": { "type": "string", "description": "File name, relative to this record." },
+        "kind": { "enum": ["image", "video"] },
+        "format": { "type": "string", "examples": ["png", "jpg", "exr", "mp4", "mkv"] },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "hasAlpha": { "type": "boolean" },
+        "colorSpace": { "type": "string", "examples": ["sRGB", "linear", "Display P3"] },
+        "durationSeconds": { "type": "number", "minimum": 0, "description": "Video only." },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$", "description": "Integrity hash of the media file." }
+      }
+    },
+    "capture": {
+      "description": "How the capture was made.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": ["gameView", "camera", "simulator", "sceneView", "viewport", "render", "obs", "external"]
+        },
+        "preset": { "type": "string", "description": "Preset id from presets.json, or 'custom'." },
+        "aspect": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:[0-9]+(\\.[0-9]+)?$", "examples": ["16:9", "4:3"] },
+        "supersample": { "type": "number", "minimum": 1 },
+        "device": { "type": "string", "description": "Simulated or physical device, if any.", "examples": ["iPhone 17 Pro Max"] },
+        "safeArea": {
+          "type": "object",
+          "description": "Safe area in pixels of the captured image.",
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "number" }, "y": { "type": "number" },
+            "width": { "type": "number" }, "height": { "type": "number" }
+          }
+        },
+        "cleanRules": {
+          "description": "Clean-capture rules applied (hidden layers, components, overlays).",
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "paused": { "type": "boolean" },
+        "frame": { "type": "integer", "minimum": 0 },
+        "timeSeconds": { "type": "number", "description": "Engine time since start of play/simulation." }
+      }
+    },
+    "environment": {
+      "description": "Engine and runtime. Must not contain host names, user names or absolute paths.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "engine": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "examples": ["Unity", "Godot", "Blender"] },
+            "version": { "type": "string", "examples": ["6000.6.6f1", "4.5.1", "4.4"] }
+          }
+        },
+        "renderPipeline": { "type": "string", "examples": ["URP", "HDRP", "Built-in", "Forward+", "EEVEE", "Cycles"] },
+        "graphicsApi": { "type": "string", "examples": ["Direct3D12", "Metal", "Vulkan", "OpenGLCore"] },
+        "buildTarget": { "type": "string", "examples": ["iOS", "Android", "StandaloneWindows64", "WebGL"] },
+        "qualityLevel": { "type": "string" },
+        "inEditor": { "type": "boolean" }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "version": { "type": "string" },
+        "repository": { "type": "string", "format": "uri" },
+        "branch": { "type": "string" },
+        "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+        "dirty": { "type": "boolean", "description": "Working tree had uncommitted changes." }
+      }
+    },
+    "scene": {
+      "description": "Where in the content the capture was taken.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string", "description": "Project-relative path, e.g. Assets/Scenes/Level1.unity or res://levels/level1.tscn." },
+        "camera": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string" },
+            "position": { "$ref": "#/$defs/vec3" },
+            "rotation": { "$ref": "#/$defs/quat" },
+            "projection": { "enum": ["perspective", "orthographic"] },
+            "fieldOfView": { "type": "number", "description": "Vertical, degrees." },
+            "orthographicSize": { "type": "number" },
+            "near": { "type": "number" },
+            "far": { "type": "number" },
+            "coordinateSystem": {
+              "type": "string",
+              "description": "Handedness and up axis, so poses are comparable across engines.",
+              "examples": ["left-handed, Y-up (Unity)", "right-handed, Y-up (Godot)", "right-handed, Z-up (Blender)"]
+            }
+          }
+        },
+        "state": {
+          "description": "Free-form game/app state supplied by the project (level, difficulty, seed, flags).",
+          "type": "object"
+        }
+      }
+    },
+    "annotation": {
+      "description": "Human-facing description.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "alt": { "type": "string", "description": "Alt text for accessibility." },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" },
+        "creators": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "orcid": { "type": "string", "pattern": "^https://orcid\\.org/[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{3}[0-9X]$" },
+              "url": { "type": "string", "format": "uri" }
+            }
+          }
+        },
+        "license": { "type": "string", "description": "SPDX id for the image itself.", "examples": ["CC-BY-4.0", "CC0-1.0", "LicenseRef-AllRightsReserved"] },
+        "language": { "type": "string", "description": "BCP 47 tag of caption/alt.", "examples": ["en", "cs"] }
+      }
+    },
+    "research": {
+      "description": "Optional context for figures in papers, experiments and datasets.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "experiment": { "type": "string" },
+        "condition": { "type": "string" },
+        "trial": { "type": ["integer", "string"] },
+        "seed": { "type": ["integer", "string"] },
+        "parameters": { "type": "object", "description": "Named parameter values in effect at capture time." },
+        "relatedIdentifiers": {
+          "description": "Links to papers, datasets or software, using DataCite relation types.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["identifier", "relation"],
+            "additionalProperties": false,
+            "properties": {
+              "identifier": { "type": "string", "examples": ["10.5281/zenodo.0000000", "https://example.org/paper"] },
+              "scheme": { "enum": ["doi", "url", "arxiv", "handle", "swh"] },
+              "relation": { "type": "string", "examples": ["IsSupplementTo", "IsPartOf", "IsDocumentedBy", "IsDerivedFrom"] }
+            }
+          }
+        }
+      }
+    },
+    "links": {
+      "description": "Related web resources: issues, devlog posts, store pages.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rel", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "rel": { "type": "string", "examples": ["issue", "devlog", "store", "pull-request"] },
+          "href": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "extensions": {
+      "description": "Vendor or project data, keyed by reverse-domain names, e.g. 'com.eigensound.audio'.",
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$" }
+    }
+  },
+  "$defs": {
+    "vec3": { "type": "array", "items": { "type": "number" }, "minItems": 3, "maxItems": 3 },
+    "quat": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4, "description": "x, y, z, w" }
+  }
+}

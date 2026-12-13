@@ -1,0 +1,10 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.vs/
+.idea/
+*.swp
+# Godot
+.godot/
+# Local captures
+Schnapp Captures/

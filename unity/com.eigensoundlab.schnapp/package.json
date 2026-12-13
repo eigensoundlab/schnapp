@@ -1,0 +1,16 @@
+{
+  "name": "com.eigensoundlab.schnapp",
+  "version": "0.0.1",
+  "displayName": "Schnapp",
+  "description": "Clean, context-rich snapshots of the app area at exact store and devlog sizes, with engine-neutral capture records (engine, build, scene, camera, state, caption, alt text, license, research parameters).",
+  "unity": "6000.0",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Daniel Sandner, Eigensound",
+    "url": "https://eigensound.com"
+  },
+  "documentationUrl": "https://github.com/eigensoundlab/schnapp#readme",
+  "changelogUrl": "https://github.com/eigensoundlab/schnapp/blob/main/unity/com.eigensoundlab.schnapp/CHANGELOG.md",
+  "licensesUrl": "https://github.com/eigensoundlab/schnapp/blob/main/LICENSE",
+  "keywords": ["screenshot", "capture", "app store", "devlog", "metadata", "OBS", "simulator"]
+}

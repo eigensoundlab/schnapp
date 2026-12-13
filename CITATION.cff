@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use Schnapp in your work, please cite it using the metadata below."
+type: software
+title: "Schnapp: clean, context-rich snapshots for game and app development"
+abstract: >-
+  Schnapp is an open-source editor tool for capturing clean screenshots and
+  video areas of running games and apps at exact store and devlog sizes, with
+  an engine-neutral capture record that stores the context of each capture
+  (engine, build, scene, camera, state, annotation, licensing and research
+  parameters).
+authors:
+  - given-names: Daniel
+    family-names: Sandner
+    orcid: "https://orcid.org/0000-0002-1041-814X"
+    affiliation: Eigensound
+    website: "https://eigensound.com"
+repository-code: "https://github.com/eigensoundlab/schnapp"
+url: "https://eigensound.com"
+license: Apache-2.0
+version: 0.1.0
+keywords:
+  - screenshot
+  - game development
+  - Unity
+  - Godot
+  - Blender
+  - metadata
+  - provenance
+  - devlog
+  - reproducible research
