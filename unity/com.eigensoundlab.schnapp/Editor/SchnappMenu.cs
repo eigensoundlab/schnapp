@@ -14,6 +14,7 @@ namespace Eigensoundlab.Schnapp.Editor
         // "Unity Shortcuts" toggle is off). Rebind it in Edit > Shortcuts > Main Menu > Tools > Schnapp.
         internal const string ShortcutId = "Main Menu/Tools/Schnapp/Capture";
         internal const string RepositoryUrl = "https://github.com/eigensoundlab/schnapp";
+        internal const string ConceptDoi = "10.5281/zenodo.25169098";
 
         static SchnappMenu()
         {
@@ -38,7 +39,8 @@ namespace Eigensoundlab.Schnapp.Editor
         static void About()
         {
             var message = $"Schnapp {SchnappRecord.ToolVersion()}\nCapture record spec {SchnappRecord.SpecVersion}\n\n" +
-                          "Daniel Sandner, Eigensound (eigensound.com)\nORCID 0000-0002-1041-814X\n\nApache License 2.0";
+                          "Daniel Sandner, Eigensound (eigensound.com)\nORCID 0000-0002-1041-814X\n\n" +
+                          "Cite: doi.org/" + ConceptDoi + " (all versions)\nApache License 2.0";
             if (!EditorUtility.DisplayDialog("About Schnapp", message, "Close", "Open on GitHub"))
                 Application.OpenURL(RepositoryUrl);
         }

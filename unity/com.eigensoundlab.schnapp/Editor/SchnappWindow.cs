@@ -337,6 +337,8 @@ namespace Eigensoundlab.Schnapp.Editor
             EditorGUILayout.BeginHorizontal();
             GUILayout.Label($"Schnapp {SchnappRecord.ToolVersion()}  ·  spec {SchnappRecord.SpecVersion}", EditorStyles.miniLabel);
             GUILayout.FlexibleSpace();
+            if (EditorGUILayout.LinkButton(new GUIContent("Cite", "doi.org/" + SchnappMenu.ConceptDoi + " (all versions)")))
+                Application.OpenURL("https://doi.org/" + SchnappMenu.ConceptDoi);
             if (EditorGUILayout.LinkButton("Docs"))
                 Application.OpenURL(SchnappMenu.RepositoryUrl + "/tree/main/unity/com.eigensoundlab.schnapp#readme");
             if (EditorGUILayout.LinkButton("eigensound.com"))

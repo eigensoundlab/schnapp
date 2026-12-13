@@ -1,5 +1,7 @@
 # Schnapp
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25169098.svg)](https://doi.org/10.5281/zenodo.25169098)
+
 **Clean, context-rich snapshots for game and app development, devlogs and research.**
 
 Schnapp (from German *Schnappschuss*, "snapshot") captures just the app area of your running game or app,
@@ -58,4 +60,10 @@ Daniel Sandner ([ORCID 0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814
 ## Citing
 
 If Schnapp helps your research, please cite it. GitHub's **Cite this repository** button reads
-[`CITATION.cff`](CITATION.cff); archived releases get a DOI via Zenodo.
+[`CITATION.cff`](CITATION.cff).
+
+- All versions (concept DOI): [10.5281/zenodo.25169098](https://doi.org/10.5281/zenodo.25169098). It always resolves to the latest release.
+- A specific version: each release has its own DOI, listed on the Zenodo record.
+
+> Sandner, D. *Schnapp: clean, context-rich snapshots for game and app development.* Eigensound.
+> https://doi.org/10.5281/zenodo.25169098

@@ -95,5 +95,7 @@ They never contain host names, user names or absolute paths. Settings are per us
 - Camera mode renders through the render pipeline's standard render request (URP, HDRP), or `Camera.Render` in the Built-in pipeline.
 - Camera mode resets the camera's aspect ratio to automatic after the capture.
 
+Cite: [doi.org/10.5281/zenodo.25169098](https://doi.org/10.5281/zenodo.25169098) (all versions).
+
 Author: Daniel Sandner ([ORCID 0000-0002-1041-814X](https://orcid.org/0000-0002-1041-814X)), [Eigensound](https://eigensound.com).
 License: Apache-2.0.

@@ -14,6 +14,11 @@ authors:
     orcid: "https://orcid.org/0000-0002-1041-814X"
     affiliation: Eigensound
     website: "https://eigensound.com"
+doi: 10.5281/zenodo.25169098
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25169098
+    description: Concept DOI, all versions of Schnapp (resolves to the latest release)
 repository-code: "https://github.com/eigensoundlab/schnapp"
 url: "https://eigensound.com"
 license: Apache-2.0
