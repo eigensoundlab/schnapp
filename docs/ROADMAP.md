@@ -70,4 +70,7 @@ captures from all of them.
 - **Data passes:** depth, normals, object-id / segmentation masks next to the color image, for research and
   synthetic datasets.
 - **Accessibility variants:** colour-vision deficiency simulations and grayscale versions of a capture.
+- **Promo composer:** cover and social images built from a capture: title, tagline, feature chips, the
+  framed capture and a capture-record card, at sizes for GitHub, OpenUPM, itch.io and stores (prototype:
+  `tools/make_cover.py`, which renders `docs/images/schnapp-cover.png`).
 - **Clips:** short GIF/MP4 clips with the same records (devlog), building on the OBS bridge.

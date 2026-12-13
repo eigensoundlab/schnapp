@@ -1,5 +1,7 @@
 # Schnapp
 
+![Schnapp: clean, context-rich snapshots for game and app development](docs/images/schnapp-cover.png)
+
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25169098.svg)](https://doi.org/10.5281/zenodo.25169098)
 
 **Clean, context-rich snapshots for game and app development, devlogs and research.**
