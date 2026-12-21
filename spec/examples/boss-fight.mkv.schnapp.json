@@ -1,0 +1,58 @@
+{
+  "schnapp": {
+    "specVersion": "0.1",
+    "id": "9b2f7c1e-4d3a-4f6e-8a21-0c5d9e7b1f42",
+    "createdAt": "2026-12-22T10:15:00+01:00",
+    "tool": {
+      "name": "schnapp-unity",
+      "version": "0.2.0"
+    },
+    "profile": "archive"
+  },
+  "media": {
+    "file": "2026-12-22 10-15-02.mkv",
+    "kind": "video",
+    "format": "mkv",
+    "width": 1920,
+    "height": 1080,
+    "durationSeconds": 42.5
+  },
+  "capture": {
+    "mode": "obs",
+    "label": "boss_fight",
+    "preset": "desktop-1080p",
+    "aspect": "16:9",
+    "supersample": 1,
+    "markers": [
+      {
+        "timeSeconds": 12.4,
+        "label": "phase 2"
+      },
+      {
+        "timeSeconds": 31.0,
+        "label": "victory"
+      }
+    ]
+  },
+  "environment": {
+    "engine": {
+      "name": "Unity",
+      "version": "6000.6.6f1"
+    },
+    "renderPipeline": "URP",
+    "inEditor": true
+  },
+  "scene": {
+    "name": "Level1",
+    "path": "Assets/Scenes/Level1.unity"
+  },
+  "annotation": {
+    "title": "Boss fight, phase 2",
+    "tags": [
+      "devlog",
+      "boss"
+    ],
+    "license": "CC-BY-4.0",
+    "language": "en"
+  }
+}

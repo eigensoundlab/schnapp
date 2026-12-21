@@ -97,6 +97,13 @@ namespace Eigensoundlab.Schnapp.Editor
         public Color frameBackgroundTop = new Color(0.93f, 0.94f, 0.96f, 1f);
         public Color frameBackgroundBottom = new Color(0.76f, 0.79f, 0.85f, 1f);
 
+        // OBS (the WebSocket password is kept in EditorPrefs, not here)
+        public bool obsEnabled;
+        public string obsHost = "127.0.0.1";
+        public int obsPort = 4455;
+        public bool obsAutoConnect = true;
+        public bool obsRecordObsStarted = true;
+
         // Annotation
         public string title = "";
         public string caption = "";

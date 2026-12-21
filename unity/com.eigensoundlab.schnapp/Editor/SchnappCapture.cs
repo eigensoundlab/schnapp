@@ -140,7 +140,7 @@ namespace Eigensoundlab.Schnapp.Editor
             Save(image, context, settings);
         }
 
-        static CaptureContext NewContext(string mode, string label, int supersample, Camera camera)
+        internal static CaptureContext NewContext(string mode, string label, int supersample, Camera camera)
         {
             var scene = SceneManager.GetActiveScene();
             var context = new CaptureContext

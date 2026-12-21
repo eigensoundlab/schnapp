@@ -56,6 +56,30 @@ under `media.variants`.
   The framed copy is always a PNG; with a transparent background it keeps alpha around the device,
   shadow included, so it sits cleanly on any web page or slide.
 
+### OBS (video)
+
+Schnapp works with a running OBS Studio 28 or newer through OBS's built-in WebSocket server.
+
+1. In OBS, once: **Tools > WebSocket Server Settings**, check **Enable WebSocket server**, and copy the
+   password from **Show Connect Info**.
+2. In **Window > Schnapp > OBS**: turn on **Use OBS** and paste the password. It's kept in this computer's
+   EditorPrefs, not in the project.
+
+With **Connect automatically** on, Schnapp keeps trying quietly every few seconds, so it connects whenever
+OBS is open and reconnects if OBS restarts. After a wrong password it stops retrying until you change it.
+
+- **Match canvas** sets OBS's canvas and output resolution to the current Schnapp size.
+- **Record / Stop** controls OBS recording. When a recording ends, Schnapp writes `<video>.schnapp.json`
+  next to the video (kind `video`, duration, markers, plus the usual scene, project and annotation data).
+  With **Records for OBS recordings** on, recordings started in OBS itself get a record too.
+- **Mark** adds a labelled marker to the clip record, and an OBS chapter where the recording format
+  supports chapters (Hybrid MP4).
+- From code: `Schnapp.StartClip("boss_fight")`, `Schnapp.Mark("phase 2")`, `Schnapp.StopClip()`.
+- Menu: **Tools > Schnapp > OBS** (Start Recording, Stop Recording, Add Marker, Match OBS Canvas).
+
+Point the OBS source (window or display capture) at the Game view or Simulator yourself for now;
+automatic cropping to the app area is planned.
+
 ### Clean captures
 
 - Add **Exclude From Schnapp** to debug HUDs, FPS counters and dev buttons: their Renderers, Canvases and

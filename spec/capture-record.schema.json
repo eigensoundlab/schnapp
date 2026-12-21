@@ -102,6 +102,19 @@
         },
         "paused": { "type": "boolean" },
         "frame": { "type": "integer", "minimum": 0 },
+        "markers": {
+          "description": "Video only: labelled moments, in seconds from the start of the clip.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["timeSeconds"],
+            "additionalProperties": false,
+            "properties": {
+              "timeSeconds": { "type": "number", "minimum": 0 },
+              "label": { "type": "string" }
+            }
+          }
+        },
         "timeSeconds": { "type": "number", "description": "Engine time since start of play/simulation." }
       }
     },

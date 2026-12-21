@@ -31,6 +31,7 @@ namespace Eigensoundlab.Schnapp.Editor
         bool m_ShowAnnotation = true;
         bool m_ShowResearch;
         bool m_ShowFrame;
+        bool m_ShowObs;
         Thumb m_PendingDelete;
         bool m_PickFolder;
         bool m_PickFrame;
@@ -47,6 +48,7 @@ namespace Eigensoundlab.Schnapp.Editor
         void OnEnable()
         {
             SchnappCapture.Captured += OnCaptured;
+            SchnappObs.Changed += Repaint;
             EditorApplication.playModeStateChanged += OnPlayModeChanged;
             ReloadThumbs();
         }
@@ -54,6 +56,7 @@ namespace Eigensoundlab.Schnapp.Editor
         void OnDisable()
         {
             SchnappCapture.Captured -= OnCaptured;
+            SchnappObs.Changed -= Repaint;
             EditorApplication.playModeStateChanged -= OnPlayModeChanged;
             ClearThumbs();
         }
@@ -87,6 +90,7 @@ namespace Eigensoundlab.Schnapp.Editor
             DrawCaptureSettings(settings);
             DrawOutput(settings);
             DrawFrame(settings);
+            DrawObs(settings);
             DrawAnnotation(settings);
             DrawResearch(settings);
             if (EditorGUI.EndChangeCheck())
@@ -316,6 +320,80 @@ namespace Eigensoundlab.Schnapp.Editor
                         s.frameBackgroundTop = EditorGUILayout.ColorField(new GUIContent(s.frameBackgroundMode == FrameBackground.Gradient ? "Top color" : "Color"), s.frameBackgroundTop, true, false, false);
                     if (s.frameBackgroundMode == FrameBackground.Gradient)
                         s.frameBackgroundBottom = EditorGUILayout.ColorField(new GUIContent("Bottom color"), s.frameBackgroundBottom, true, false, false);
+                }
+            }
+            EditorGUILayout.EndFoldoutHeaderGroup();
+        }
+
+        void DrawObs(SchnappSettings s)
+        {
+            m_ShowObs = EditorGUILayout.BeginFoldoutHeaderGroup(m_ShowObs, "OBS");
+            if (m_ShowObs)
+            {
+                EditorGUI.BeginChangeCheck();
+                s.obsEnabled = EditorGUILayout.Toggle(new GUIContent("Use OBS", "Connect to OBS Studio 28+ through its built-in WebSocket server."), s.obsEnabled);
+                using (new EditorGUI.DisabledScope(!s.obsEnabled))
+                {
+                    s.obsHost = EditorGUILayout.TextField("Host", s.obsHost);
+                    s.obsPort = Mathf.Clamp(EditorGUILayout.IntField("Port", s.obsPort), 1, 65535);
+                    var password = EditorGUILayout.PasswordField(
+                        new GUIContent("Password", "From OBS: Tools > WebSocket Server Settings > Show Connect Info. Kept in this computer's EditorPrefs, not in the project."),
+                        SchnappObs.Password);
+                    if (password != SchnappObs.Password)
+                        SchnappObs.Password = password;
+                    s.obsAutoConnect = EditorGUILayout.Toggle(new GUIContent("Connect automatically", "Keep trying quietly every few seconds, so Schnapp connects whenever OBS is open."), s.obsAutoConnect);
+                    s.obsRecordObsStarted = EditorGUILayout.Toggle(new GUIContent("Records for OBS recordings", "Also write a capture record for recordings started in OBS itself."), s.obsRecordObsStarted);
+                }
+                if (EditorGUI.EndChangeCheck())
+                    SchnappObs.SettingsChanged();
+
+                if (s.obsEnabled)
+                {
+                    var color = SchnappObs.Connected ? new Color(0.35f, 0.85f, 0.45f)
+                        : SchnappObs.State == SchnappObs.ConnectionState.Connecting ? new Color(1f, 0.75f, 0.3f)
+                        : new Color(0.6f, 0.6f, 0.6f);
+                    var line = EditorGUILayout.GetControlRect(false, EditorGUIUtility.singleLineHeight * 2);
+                    EditorGUI.DrawRect(new Rect(line.x + 2, line.y + 5, 8, 8), color);
+                    EditorGUI.LabelField(new Rect(line.x + 16, line.y, line.width - 16, line.height),
+                        SchnappObs.Recording ? "Recording.  " + SchnappObs.StatusText : SchnappObs.StatusText, EditorStyles.wordWrappedMiniLabel);
+
+                    EditorGUILayout.BeginHorizontal();
+                    if (GUILayout.Button(SchnappObs.Connected ? "Disconnect" : "Connect", EditorStyles.miniButtonLeft))
+                    {
+                        if (SchnappObs.Connected)
+                        {
+                            s.obsAutoConnect = false; // otherwise it would reconnect a few seconds later
+                            s.SaveSettings();
+                            EditorApplication.delayCall += SchnappObs.Disconnect;
+                        }
+                        else
+                        {
+                            EditorApplication.delayCall += () => SchnappObs.Connect();
+                        }
+                    }
+                    using (new EditorGUI.DisabledScope(!SchnappObs.Connected))
+                    {
+                        string size = SchnappCapture.TryGetTargetSize(s, out int w, out int h, out _) ? $" {w}x{h}" : "";
+                        if (GUILayout.Button(new GUIContent("Match canvas" + size, "Set OBS's canvas and output resolution to the current Schnapp size."), EditorStyles.miniButtonMid))
+                            EditorApplication.delayCall += SchnappObs.MatchCanvas;
+                        if (GUILayout.Button(SchnappObs.Recording ? "Stop" : "Record", EditorStyles.miniButtonMid))
+                        {
+                            if (SchnappObs.Recording)
+                                EditorApplication.delayCall += SchnappObs.StopRecording;
+                            else
+                                EditorApplication.delayCall += () => SchnappObs.StartRecording();
+                        }
+                        using (new EditorGUI.DisabledScope(!SchnappObs.Recording))
+                        {
+                            if (GUILayout.Button(new GUIContent("Mark", "Add a marker to the clip record (and an OBS chapter where the format supports it)."), EditorStyles.miniButtonRight))
+                                EditorApplication.delayCall += () => SchnappObs.Mark("marker");
+                        }
+                    }
+                    EditorGUILayout.EndHorizontal();
+
+                    if (!SchnappObs.Connected)
+                        EditorGUILayout.HelpBox("In OBS: Tools > WebSocket Server Settings > Enable WebSocket server. Show Connect Info gives the password.", MessageType.None);
+                    EditorGUILayout.HelpBox("Point your OBS source at the Game view or Simulator. Automatic cropping to the app area comes in a later version.", MessageType.None);
                 }
             }
             EditorGUILayout.EndFoldoutHeaderGroup();

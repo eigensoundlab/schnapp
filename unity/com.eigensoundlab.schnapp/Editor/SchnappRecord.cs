@@ -34,6 +34,21 @@ namespace Eigensoundlab.Schnapp.Editor
         public List<string> CleanRules;
         public Dictionary<string, object> State;
         public Dictionary<string, object> Parameters;
+        public List<object> Markers = new List<object>();
+    }
+
+    /// <summary>The captured file a record describes.</summary>
+    internal sealed class MediaInfo
+    {
+        public string FileName;
+        public string Kind = "image";
+        public string Format;
+        public int Width;
+        public int Height;
+        public bool? HasAlpha;
+        public string ColorSpace;
+        public string Sha256;
+        public double? DurationSeconds;
     }
 
     /// <summary>Builds capture records (spec/capture-record.schema.json).</summary>
@@ -48,6 +63,23 @@ namespace Eigensoundlab.Schnapp.Editor
 
         public static string Build(CaptureContext c, SchnappSettings s, string fileName, byte[] bytes, int width, int height, bool hasAlpha)
         {
+            return Build(c, s, new MediaInfo
+            {
+                FileName = fileName,
+                Kind = "image",
+                Format = s.format == ImageFormat.Png ? "png" : "jpg",
+                Width = width,
+                Height = height,
+                HasAlpha = hasAlpha,
+                ColorSpace = "sRGB",
+                Sha256 = Sha256(bytes)
+            });
+        }
+
+        public static string Build(CaptureContext c, SchnappSettings s, MediaInfo media)
+        {
+            int width = media.Width;
+            int height = media.Height;
             var record = new JObj();
 
             var header = new JObj()
@@ -59,21 +91,22 @@ namespace Eigensoundlab.Schnapp.Editor
             record.Set("schnapp", header);
 
             record.Set("media", new JObj()
-                .Set("file", fileName)
-                .Set("kind", "image")
-                .Set("format", s.format == ImageFormat.Png ? "png" : "jpg")
-                .Set("width", width)
-                .Set("height", height)
-                .Set("hasAlpha", hasAlpha)
-                .Set("colorSpace", "sRGB")
-                .Set("sha256", Sha256(bytes))
+                .Set("file", media.FileName)
+                .Set("kind", media.Kind)
+                .Set("format", media.Format)
+                .Set("width", width > 0 ? (object)width : null)
+                .Set("height", height > 0 ? (object)height : null)
+                .Set("hasAlpha", media.HasAlpha)
+                .Set("colorSpace", media.ColorSpace)
+                .Set("durationSeconds", media.DurationSeconds)
+                .Set("sha256", media.Sha256)
                 .Set("variants", c.Variants));
 
             var capture = new JObj()
                 .Set("mode", c.Mode)
                 .Set("label", c.Label)
                 .Set("preset", c.PresetId)
-                .Set("aspect", Aspect(width, height))
+                .Set("aspect", width > 0 && height > 0 ? Aspect(width, height) : null)
                 .Set("supersample", c.Supersample)
                 .Set("device", c.Device)
                 .Set("simulated", c.Simulated ? (object)true : null)
@@ -82,7 +115,8 @@ namespace Eigensoundlab.Schnapp.Editor
                 .Set("cleanRules", c.CleanRules)
                 .Set("paused", c.Paused)
                 .Set("frame", c.Frame)
-                .Set("timeSeconds", c.TimeSeconds);
+                .Set("timeSeconds", c.TimeSeconds)
+                .Set("markers", c.Markers);
             if (c.SafeArea.HasValue)
             {
                 var r = c.SafeArea.Value;

@@ -35,6 +35,18 @@ namespace Eigensoundlab.Schnapp.Editor
             EditorUtility.RevealInFinder(folder);
         }
 
+        [MenuItem("Tools/Schnapp/OBS/Start Recording", priority = 20)]
+        static void ObsStart() => EditorApplication.delayCall += () => SchnappObs.StartRecording();
+
+        [MenuItem("Tools/Schnapp/OBS/Stop Recording", priority = 21)]
+        static void ObsStop() => EditorApplication.delayCall += SchnappObs.StopRecording;
+
+        [MenuItem("Tools/Schnapp/OBS/Add Marker", priority = 22)]
+        static void ObsMark() => EditorApplication.delayCall += () => SchnappObs.Mark("marker");
+
+        [MenuItem("Tools/Schnapp/OBS/Match OBS Canvas", priority = 23)]
+        static void ObsMatch() => EditorApplication.delayCall += SchnappObs.MatchCanvas;
+
         [MenuItem("Tools/Schnapp/About Schnapp", priority = 100)]
         static void About()
         {

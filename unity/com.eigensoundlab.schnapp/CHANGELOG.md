@@ -5,6 +5,14 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- OBS bridge (OBS Studio 28+, built-in WebSocket server): connects automatically whenever OBS is open,
+  Match canvas, Record / Stop, Mark (with OBS chapters where supported), and a capture record next to each
+  recorded clip (`media.kind` video, duration, `capture.markers`). Password kept in EditorPrefs.
+- Runtime API: `Schnapp.StartClip(label)`, `Schnapp.StopClip()`, `Schnapp.Mark(label)`.
+- Tools > Schnapp > OBS menu.
+- Spec: `capture.markers`; example clip record.
+
 ## [0.1.0] - 2026-12-14
 
 First release.
