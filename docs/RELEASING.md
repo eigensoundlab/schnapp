@@ -1,6 +1,7 @@
 # Releasing
 
-1. Update the version in all three places (CI checks they match):
+1. Update the version in all three places (CI checks they match; between releases the package can carry a
+   pre-release version such as `0.2.0-pre.1` while `CITATION.cff` keeps the last release):
    - `unity/com.eigensoundlab.schnapp/package.json` → `version`
    - `CITATION.cff` → `version` (and add `date-released: YYYY-MM-DD`)
    - `unity/com.eigensoundlab.schnapp/Editor/SchnappRecord.cs` → `PackageVersion`

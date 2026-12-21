@@ -49,7 +49,9 @@ with open("spec/presets.json", "rb") as a, open(f"{PKG}/Editor/presets.json", "r
 package_version = json.load(open(f"{PKG}/package.json", encoding="utf-8"))["version"]
 citation = open("CITATION.cff", encoding="utf-8").read()
 match = re.search(r"^version:\s*['\"]?([^'\"\s]+)", citation, re.M)
-check(match and match.group(1) == package_version, f"CITATION.cff version != package.json version {package_version}")
+# CITATION.cff describes the last release; a pre-release package version (0.2.0-pre.1) doesn't need to match it.
+if "-" not in package_version:
+    check(match and match.group(1) == package_version, f"CITATION.cff version != package.json version {package_version}")
 record_cs = open(f"{PKG}/Editor/SchnappRecord.cs", encoding="utf-8").read()
 match = re.search(r'PackageVersion = "([^"]+)"', record_cs)
 check(match and match.group(1) == package_version, f"SchnappRecord.PackageVersion != package.json version {package_version}")

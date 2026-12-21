@@ -43,18 +43,26 @@ namespace Eigensoundlab.Schnapp.Editor
 
         public async Task ConnectAsync(string host, int port, string password, int timeoutMs)
         {
+            NormalizeHost(ref host, ref port);
             m_Life = new CancellationTokenSource();
             m_Socket = new ClientWebSocket();
             m_Socket.Options.AddSubProtocol("obswebsocket.json");
+            var timeout = new CancellationTokenSource(timeoutMs);
             try
             {
-                using (var timeout = new CancellationTokenSource(timeoutMs))
-                    await m_Socket.ConnectAsync(new Uri($"ws://{host}:{port}"), timeout.Token);
+                await m_Socket.ConnectAsync(new Uri($"ws://{host}:{port}"), timeout.Token);
             }
-            catch (Exception)
+            catch (Exception e)
             {
-                // Refused, timed out or no route: all mean OBS isn't listening there.
-                throw new ObsException($"OBS isn't reachable at {host}:{port}. Is OBS running with its WebSocket server on?");
+                var reason = timeout.IsCancellationRequested ? $"no answer within {timeoutMs / 1000.0:0.#} s" : e.GetBaseException().Message;
+                var hint = host == "127.0.0.1" || host == "localhost"
+                    ? "Is OBS running, with Tools > WebSocket Server Settings > Enable WebSocket server on, and the same port?"
+                    : "Is OBS running with its WebSocket server on? If OBS is on this computer, use host 127.0.0.1; a network address can be blocked by the firewall.";
+                throw new ObsException($"OBS isn't reachable at {host}:{port} ({reason}). {hint}");
+            }
+            finally
+            {
+                timeout.Dispose();
             }
 
             var hello = await ReceiveMessageAsync(timeoutMs);
@@ -78,6 +86,30 @@ namespace Eigensoundlab.Schnapp.Editor
                 throw new ObsException("OBS didn't accept the connection.");
 
             ReceiveLoop();
+        }
+
+        /// <summary>Accepts what people paste: spaces, "ws://host:port/", "host:port", "[::1]:4455".</summary>
+        internal static void NormalizeHost(ref string host, ref int port)
+        {
+            host = (host ?? "").Trim();
+            foreach (var scheme in new[] { "ws://", "wss://", "http://", "https://" })
+            {
+                if (host.StartsWith(scheme, StringComparison.OrdinalIgnoreCase))
+                    host = host.Substring(scheme.Length);
+            }
+            host = host.TrimEnd('/');
+            int colon = host.LastIndexOf(':');
+            bool bracketedIpv6 = host.StartsWith("[", StringComparison.Ordinal);
+            if (colon > 0 && (bracketedIpv6 ? host.IndexOf(']') < colon : host.IndexOf(':') == colon)
+                && int.TryParse(host.Substring(colon + 1), out int parsed) && parsed > 0 && parsed < 65536)
+            {
+                port = parsed;
+                host = host.Substring(0, colon);
+            }
+            if (host.Length == 0)
+                host = "127.0.0.1";
+            else if (host.IndexOf(':') >= 0 && !host.StartsWith("[", StringComparison.Ordinal))
+                host = "[" + host + "]"; // bare IPv6 address
         }
 
         /// <summary>Sends a request and returns its responseData (empty when OBS sends none).</summary>

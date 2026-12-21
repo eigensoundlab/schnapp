@@ -57,7 +57,7 @@ namespace Eigensoundlab.Schnapp.Editor
         public const string SpecVersion = "0.1";
 
         /// <summary>Package version, used when the package is imported into Assets/ (kept in sync with package.json by tools/validate_spec.py).</summary>
-        public const string PackageVersion = "0.1.0";
+        public const string PackageVersion = "0.2.0-pre.1";
 
         static readonly Regex s_Orcid = new Regex(@"^(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$", RegexOptions.IgnoreCase);
 

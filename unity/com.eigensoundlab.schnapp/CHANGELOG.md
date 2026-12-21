@@ -17,6 +17,11 @@ and [Semantic Versioning](https://semver.org/).
 - Tools > Schnapp > OBS menu (Start Recording, Stop Recording, Add Marker, Match OBS Canvas, Fit to App Area).
 - Spec: `capture.markers`; example clip record.
 
+### Changed
+- Development version 0.2.0-pre.1 (shown in the window footer and About).
+- OBS connection errors name the cause (refused, timeout, address problem) with a matching hint; the host
+  field accepts pasted forms like `ws://host:port/`, `host:port` and IPv6 addresses.
+
 ## [0.1.0] - 2026-12-14
 
 First release.
