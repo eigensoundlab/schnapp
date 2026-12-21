@@ -343,6 +343,8 @@ namespace Eigensoundlab.Schnapp.Editor
                         SchnappObs.Password = password;
                     s.obsAutoConnect = EditorGUILayout.Toggle(new GUIContent("Connect automatically", "Keep trying quietly every few seconds, so Schnapp connects whenever OBS is open."), s.obsAutoConnect);
                     s.obsRecordObsStarted = EditorGUILayout.Toggle(new GUIContent("Records for OBS recordings", "Also write a capture record for recordings started in OBS itself."), s.obsRecordObsStarted);
+                    s.obsSourceName = EditorGUILayout.TextField(new GUIContent("Capture source", "Name of the OBS window or display capture that shows the Unity editor. Empty: the first one in the current scene."), s.obsSourceName);
+                    s.obsFitBeforeRecording = EditorGUILayout.Toggle(new GUIContent("Fit before recording", "Run Fit to app area before each recording (the Game view flashes for about a second, before recording starts)."), s.obsFitBeforeRecording);
                 }
                 if (EditorGUI.EndChangeCheck())
                     SchnappObs.SettingsChanged();
@@ -391,9 +393,17 @@ namespace Eigensoundlab.Schnapp.Editor
                     }
                     EditorGUILayout.EndHorizontal();
 
+                    using (new EditorGUI.DisabledScope(!SchnappObs.Connected || SchnappObs.Fitting))
+                    {
+                        var fitLabel = SchnappObs.Fitting ? "Fitting..." : "Fit to app area";
+                        if (GUILayout.Button(new GUIContent(fitLabel, "Crop and scale the OBS capture source so the canvas shows exactly the Game view's render area. " +
+                                                                      "The Game view flashes magenta and green for about a second while Schnapp finds it."), GUILayout.Height(24)))
+                            EditorApplication.delayCall += SchnappObs.FitToAppArea;
+                    }
+
                     if (!SchnappObs.Connected)
                         EditorGUILayout.HelpBox("In OBS: Tools > WebSocket Server Settings > Enable WebSocket server. Show Connect Info gives the password.", MessageType.None);
-                    EditorGUILayout.HelpBox("Point your OBS source at the Game view or Simulator. Automatic cropping to the app area comes in a later version.", MessageType.None);
+                    EditorGUILayout.HelpBox("Add a window or display capture of the Unity editor in OBS, keep the Game view or Simulator visible, then press Fit to app area. Fit again after moving or resizing the Game view.", MessageType.None);
                 }
             }
             EditorGUILayout.EndFoldoutHeaderGroup();

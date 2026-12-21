@@ -30,7 +30,7 @@ captures from all of them.
 
 - [ ] Batch capture across a preset group
 - [x] OBS: obs-websocket bridge (auto-connect, canvas size, start/stop record, markers, clip records)
-- [ ] OBS: automatic crop of the capture source to the app area
+- [x] OBS: automatic crop of the capture source to the app area (Fit to app area)
 - [ ] OBS: Spout (Windows) / Syphon (macOS) output of the capture camera
 - [ ] Embedded XMP in PNG/JPG
 - [x] Release workflow: UPM tarball, .unitypackage, spec zip, `upm` branch

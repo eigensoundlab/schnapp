@@ -44,6 +44,9 @@ namespace Eigensoundlab.Schnapp.Editor
         [MenuItem("Tools/Schnapp/OBS/Add Marker", priority = 22)]
         static void ObsMark() => EditorApplication.delayCall += () => SchnappObs.Mark("marker");
 
+        [MenuItem("Tools/Schnapp/OBS/Fit to App Area", priority = 24)]
+        static void ObsFit() => EditorApplication.delayCall += SchnappObs.FitToAppArea;
+
         [MenuItem("Tools/Schnapp/OBS/Match OBS Canvas", priority = 23)]
         static void ObsMatch() => EditorApplication.delayCall += SchnappObs.MatchCanvas;
 

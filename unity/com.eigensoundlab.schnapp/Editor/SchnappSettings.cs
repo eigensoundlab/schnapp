@@ -103,6 +103,8 @@ namespace Eigensoundlab.Schnapp.Editor
         public int obsPort = 4455;
         public bool obsAutoConnect = true;
         public bool obsRecordObsStarted = true;
+        public string obsSourceName = "";
+        public bool obsFitBeforeRecording;
 
         // Annotation
         public string title = "";

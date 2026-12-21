@@ -13,7 +13,7 @@ namespace Eigensoundlab.Schnapp.Editor
     /// every few seconds, so it connects whenever OBS is open.
     /// </summary>
     [InitializeOnLoad]
-    public static class SchnappObs
+    public static partial class SchnappObs
     {
         public enum ConnectionState { Off, Connecting, Connected, Failed }
 
@@ -152,23 +152,26 @@ namespace Eigensoundlab.Schnapp.Editor
         {
             if (!Ready())
                 return;
-            var settings = SchnappSettings.instance;
-            if (!SchnappCapture.TryGetTargetSize(settings, out int width, out int height, out _))
-            {
-                Debug.LogWarning("[Schnapp] The capture size is not valid.");
-                return;
-            }
             try
             {
-                await s_Client.RequestAsync("SetVideoSettings", new JObj()
-                    .Set("baseWidth", width).Set("baseHeight", height)
-                    .Set("outputWidth", width).Set("outputHeight", height));
-                Debug.Log($"[Schnapp] OBS canvas and output set to {width}x{height}.");
+                await MatchCanvasAsync(true);
             }
             catch (ObsException e)
             {
                 Debug.LogWarning("[Schnapp] " + e.Message);
             }
+        }
+
+        static async System.Threading.Tasks.Task MatchCanvasAsync(bool log)
+        {
+            var settings = SchnappSettings.instance;
+            if (!SchnappCapture.TryGetTargetSize(settings, out int width, out int height, out _))
+                throw new ObsException("The capture size is not valid.");
+            await s_Client.RequestAsync("SetVideoSettings", new JObj()
+                .Set("baseWidth", width).Set("baseHeight", height)
+                .Set("outputWidth", width).Set("outputHeight", height));
+            if (log)
+                Debug.Log($"[Schnapp] OBS canvas and output set to {width}x{height}.");
         }
 
         public static async void StartRecording(string label = null)
@@ -179,6 +182,22 @@ namespace Eigensoundlab.Schnapp.Editor
             {
                 Debug.Log("[Schnapp] OBS is already recording.");
                 return;
+            }
+            if (SchnappSettings.instance.obsFitBeforeRecording && !Fitting)
+            {
+                Fitting = true;
+                try
+                {
+                    await FitAsync();
+                }
+                catch (ObsException e)
+                {
+                    Debug.LogWarning("[Schnapp] Recording without fitting: " + e.Message);
+                }
+                finally
+                {
+                    Fitting = false;
+                }
             }
             try
             {

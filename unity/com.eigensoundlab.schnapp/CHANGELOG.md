@@ -9,8 +9,12 @@ and [Semantic Versioning](https://semver.org/).
 - OBS bridge (OBS Studio 28+, built-in WebSocket server): connects automatically whenever OBS is open,
   Match canvas, Record / Stop, Mark (with OBS chapters where supported), and a capture record next to each
   recorded clip (`media.kind` video, duration, `capture.markers`). Password kept in EditorPrefs.
+- OBS **Fit to app area**: finds the Game view's render area in the OBS capture source (a one-second
+  magenta/green calibration seen through OBS screenshots) and crops and scales the source to fill the canvas.
+  Works with window or display capture, any display scaling, all render pipelines, Edit and Play mode, and
+  the Device Simulator. Optional **Fit before recording**; **Capture source** to pick the OBS source by name.
 - Runtime API: `Schnapp.StartClip(label)`, `Schnapp.StopClip()`, `Schnapp.Mark(label)`.
-- Tools > Schnapp > OBS menu.
+- Tools > Schnapp > OBS menu (Start Recording, Stop Recording, Add Marker, Match OBS Canvas, Fit to App Area).
 - Spec: `capture.markers`; example clip record.
 
 ## [0.1.0] - 2026-12-14

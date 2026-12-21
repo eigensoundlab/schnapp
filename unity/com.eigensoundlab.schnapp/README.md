@@ -77,8 +77,17 @@ OBS is open and reconnects if OBS restarts. After a wrong password it stops retr
 - From code: `Schnapp.StartClip("boss_fight")`, `Schnapp.Mark("phase 2")`, `Schnapp.StopClip()`.
 - Menu: **Tools > Schnapp > OBS** (Start Recording, Stop Recording, Add Marker, Match OBS Canvas).
 
-Point the OBS source (window or display capture) at the Game view or Simulator yourself for now;
-automatic cropping to the app area is planned.
+**Fit to app area** makes OBS show exactly the game's render area:
+
+1. In OBS, add a **Window Capture** of the Unity editor (or a **Display Capture**) to the current scene.
+2. Keep the Game view or Simulator visible and press **Fit to app area**.
+
+The Game view flashes magenta, then green, for about a second; Schnapp takes OBS screenshots of the source,
+finds the rectangle that changed, and sets the source's crop and scaling so it fills the canvas (it also
+matches the canvas to the current size when not recording). This works with window or display capture,
+any display scaling or monitor layout, every render pipeline, in Edit and Play mode, and in the Device
+Simulator. Fit again after moving or resizing the Game view, or turn on **Fit before recording**.
+**Capture source** picks the OBS source by name when the scene has several captures.
 
 ### Clean captures
 
