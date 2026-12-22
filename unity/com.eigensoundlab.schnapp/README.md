@@ -90,7 +90,9 @@ The Game view flashes magenta, then green, for about a second; Schnapp takes OBS
 finds the rectangle that changed, and sets the source's crop and scaling so it fills the canvas (it also
 matches the canvas to the current size when not recording). This works with window or display capture,
 any display scaling or monitor layout, every render pipeline, in Edit and Play mode, and in the Device
-Simulator. Fit again after moving or resizing the Game view, or turn on **Fit before recording**.
+Simulator. With a **Display Capture**, Schnapp also finds the right monitor: if the Game view isn't on the
+captured one, it switches the source to each other monitor until it finds it. Fit again after moving or
+resizing the Game view, or turn on **Fit before recording**.
 **Capture source** picks the OBS source by name when the scene has several captures.
 
 ### Context pack
@@ -151,6 +153,9 @@ They never contain host names, user names or absolute paths. Settings are per us
 **Tools > Schnapp > About Schnapp** and the footer of **Window > Schnapp** show the installed version.
 
 ## Notes
+
+- Supersampling is lowered automatically when a render would exceed 8192 pixels on a side or 36 megapixels,
+  so a single capture can't keep the GPU busy long enough for Windows to reset the graphics driver.
 
 - Requires Unity 6.0 or newer; developed against Unity 6.6.
 - Camera mode renders through the render pipeline's standard render request (URP, HDRP), or `Camera.Render` in the Built-in pipeline.

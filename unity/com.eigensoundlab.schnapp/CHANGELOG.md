@@ -29,8 +29,14 @@ and [Semantic Versioning](https://semver.org/).
   library and web app templates; editable texts, feature labels, card and colours; PNG export at 1280x640
   (GitHub, OpenUPM), 1920x1080 (devlog, store) and 630x500 (itch.io). Offline; nothing is uploaded.
 - Spec: capture mode `editorWindow`, `capture.window`.
+- OBS **Fit to app area** with a display capture finds the monitor: when the Game view isn't on the captured
+  monitor, Schnapp switches the source to each other monitor until it finds it (Windows, macOS, Linux display
+  capture), and puts the original monitor back if it's on none.
 
 ### Changed
+- Captures keep the GPU work short: supersampling is lowered automatically when a render would exceed
+  8192 pixels on a side or 36 megapixels (for example the iPad 13" preset at 4x becomes 2x). One very large
+  render could make Windows reset the graphics driver, which ends the Editor.
 - OBS connection errors name the cause (refused, timeout, address problem) with a matching hint; the host
   field accepts pasted forms like `ws://host:port/`, `host:port` and IPv6 addresses.
 

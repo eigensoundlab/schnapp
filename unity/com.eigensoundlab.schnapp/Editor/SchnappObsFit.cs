@@ -29,6 +29,18 @@ namespace Eigensoundlab.Schnapp.Editor
             "pipewire-screen-capture-source"
         };
 
+        // Display capture kinds, and the names of their monitor list property on Windows, macOS and Linux.
+        static readonly string[] DisplayKinds = { "monitor_capture", "display_capture", "screen_capture", "xshm_input" };
+        static readonly string[] MonitorProperties = { "monitor_id", "display_uuid", "display", "monitor", "screen" };
+        const int MonitorSwitchDelayMs = 800;
+
+        sealed class Calibration
+        {
+            public RectInt Area;
+            public int SourceWidth;
+            public int SourceHeight;
+        }
+
         public static bool Fitting { get; private set; }
 
         /// <summary>Crops and scales the OBS capture source so the canvas shows exactly the game's render area.</summary>
@@ -67,36 +79,32 @@ namespace Eigensoundlab.Schnapp.Editor
                     : $"No source named \"{settings.obsSourceName}\" in the OBS scene \"{sceneName}\".");
             }
             var sourceName = SchnappObsClient.Str(item, "sourceName");
+            var sourceKind = SchnappObsClient.Str(item, "inputKind") ?? "";
             int itemId = (int)(SchnappObsClient.Num(item, "sceneItemId") ?? -1);
 
             if (!Recording)
                 await MatchCanvasAsync(false);
 
-            RectInt area;
-            int sourceWidth, sourceHeight;
+            Calibration found;
             var probe = Probe.Begin();
             try
             {
-                probe.SetColor(ProbeA);
-                await Task.Delay(ProbeDelayMs);
-                var first = await Screenshot(sourceName);
-                probe.SetColor(ProbeB);
-                await Task.Delay(ProbeDelayMs);
-                var second = await Screenshot(sourceName);
-                if (first.Width != second.Width || first.Height != second.Height)
-                    throw new ObsException("The OBS source changed size during calibration. Try again.");
-                sourceWidth = first.Width;
-                sourceHeight = first.Height;
-                if (!FindProbeRect(first.Rgba, second.Rgba, sourceWidth, sourceHeight, out area))
-                {
-                    throw new ObsException($"Couldn't find the Game view in the OBS source \"{sourceName}\". " +
-                                           "Make sure it shows the Unity editor with the Game view or Simulator visible and not covered.");
-                }
+                found = await Calibrate(probe, sourceName);
+                if (found == null && Array.IndexOf(DisplayKinds, sourceKind) >= 0)
+                    found = await TryOtherMonitors(probe, sourceName);
             }
             finally
             {
                 probe.Dispose();
             }
+            if (found == null)
+            {
+                throw new ObsException($"Couldn't find the Game view in the OBS source \"{sourceName}\". " +
+                                       "Make sure it shows the Unity editor with the Game view or Simulator visible and not covered.");
+            }
+            var area = found.Area;
+            int sourceWidth = found.SourceWidth;
+            int sourceHeight = found.SourceHeight;
 
             var video = await s_Client.RequestAsync("GetVideoSettings");
             int canvasWidth = (int)(SchnappObsClient.Num(video, "baseWidth") ?? area.width);
@@ -128,6 +136,84 @@ namespace Eigensoundlab.Schnapp.Editor
                 Debug.Log($"[Schnapp] The app area ({areaAspect:0.###}) and the OBS canvas ({canvasAspect:0.###}) have different shapes, " +
                           "so OBS shows bars. Set the Game view to the preset's resolution, or pick a matching size.");
             }
+        }
+
+        /// <summary>Shows magenta, then green, over the render area and looks for the rectangle that changed. Null if not found.</summary>
+        static async Task<Calibration> Calibrate(Probe probe, string sourceName)
+        {
+            probe.SetColor(ProbeA);
+            await Task.Delay(ProbeDelayMs);
+            var first = await Screenshot(sourceName);
+            probe.SetColor(ProbeB);
+            await Task.Delay(ProbeDelayMs);
+            var second = await Screenshot(sourceName);
+            if (first.Width != second.Width || first.Height != second.Height)
+                return null;
+            if (!FindProbeRect(first.Rgba, second.Rgba, first.Width, first.Height, out var area))
+                return null;
+            return new Calibration { Area = area, SourceWidth = first.Width, SourceHeight = first.Height };
+        }
+
+        /// <summary>
+        /// For a display capture showing the wrong monitor: switches the source to each other monitor in turn and
+        /// calibrates there. Keeps the monitor where the Game view is found; otherwise puts the original back.
+        /// </summary>
+        static async Task<Calibration> TryOtherMonitors(Probe probe, string sourceName)
+        {
+            var current = await s_Client.RequestAsync("GetInputSettings", new JObj().Set("inputName", sourceName));
+            var settings = SchnappObsClient.Find(current, "inputSettings") as List<KeyValuePair<string, object>>;
+            foreach (var property in MonitorProperties)
+            {
+                List<object> monitors;
+                try
+                {
+                    var response = await s_Client.RequestAsync("GetInputPropertiesListPropertyItems", new JObj()
+                        .Set("inputName", sourceName).Set("propertyName", property));
+                    monitors = SchnappObsClient.Find(response, "propertyItems") as List<object>;
+                }
+                catch (ObsException)
+                {
+                    continue; // this source kind has no such property
+                }
+                if (monitors == null || monitors.Count < 2)
+                    continue;
+
+                var original = SchnappObsClient.Find(settings, property);
+                object firstValue = null;
+                foreach (var entry in monitors)
+                {
+                    if (!(entry is List<KeyValuePair<string, object>> monitor))
+                        continue;
+                    var value = SchnappObsClient.Find(monitor, "itemValue");
+                    if (value == null || (SchnappObsClient.Find(monitor, "itemEnabled") is bool enabled && !enabled))
+                        continue;
+                    if (firstValue == null)
+                        firstValue = value;
+                    if (Equals(value, original))
+                        continue; // already tried
+                    await SetMonitor(sourceName, property, value);
+                    var result = await Calibrate(probe, sourceName);
+                    if (result != null)
+                    {
+                        Debug.Log($"[Schnapp] Display capture \"{sourceName}\" switched to {SchnappObsClient.Str(monitor, "itemName") ?? value}, where the Game view is.");
+                        return result;
+                    }
+                }
+                // Not found on any monitor: put the original back (OBS leaves defaults out of the settings; the first is the default).
+                var restore = original ?? firstValue;
+                if (restore != null)
+                    await SetMonitor(sourceName, property, restore);
+                return null;
+            }
+            return null;
+        }
+
+        static async Task SetMonitor(string sourceName, string property, object value)
+        {
+            await s_Client.RequestAsync("SetInputSettings", new JObj()
+                .Set("inputName", sourceName)
+                .Set("inputSettings", new JObj().Set(property, value)));
+            await Task.Delay(MonitorSwitchDelayMs);
         }
 
         static List<KeyValuePair<string, object>> PickSource(List<object> items, string preferred)

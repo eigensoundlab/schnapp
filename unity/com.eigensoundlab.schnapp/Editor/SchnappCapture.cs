@@ -113,7 +113,12 @@ namespace Eigensoundlab.Schnapp.Editor
                 return;
             }
 
-            int supersample = Mathf.Clamp(settings.supersample, 1, 8);
+            int supersample = SafeSupersample(UnityEngine.Device.Screen.width, UnityEngine.Device.Screen.height, Mathf.Clamp(settings.supersample, 1, 8));
+            if (supersample == 0)
+            {
+                Debug.LogWarning("[Schnapp] The Game view is too large to capture safely in one piece. Lower its resolution.");
+                return;
+            }
             var context = NewContext("gameView", label, supersample, Camera.main);
             SchnappClean.State clean = null;
 
@@ -149,11 +154,10 @@ namespace Eigensoundlab.Schnapp.Editor
                 Debug.LogWarning("[Schnapp] The capture size is not valid.");
                 return;
             }
-            int supersample = Mathf.Clamp(settings.supersample, 1, 8);
-            int max = SystemInfo.maxTextureSize;
-            if (width * supersample > max || height * supersample > max)
+            int supersample = SafeSupersample(width, height, Mathf.Clamp(settings.supersample, 1, 8));
+            if (supersample == 0)
             {
-                Debug.LogWarning($"[Schnapp] {width * supersample}x{height * supersample} exceeds this GPU's texture limit ({max}). Lower the supersampling.");
+                Debug.LogWarning($"[Schnapp] {width}x{height} is too large to render safely in one piece on this GPU. Pick a smaller size.");
                 return;
             }
 
@@ -172,6 +176,28 @@ namespace Eigensoundlab.Schnapp.Editor
             }
             context.CleanRules = clean.Rules;
             Save(image, context, settings);
+        }
+
+        // One very large render (e.g. 11008x8256 for an iPad preset at 4x) can keep the GPU busy long enough for
+        // Windows to reset the graphics driver (TDR), which ends the Editor. Renders are kept below these limits.
+        const int MaxRenderSide = 8192;
+        const long MaxRenderPixels = 36_000_000;
+
+        /// <summary>The largest supersampling up to the requested one that stays within safe render limits; 0 if even 1x is too large.</summary>
+        internal static int SafeSupersample(int width, int height, int requested)
+        {
+            int max = Mathf.Min(MaxRenderSide, SystemInfo.maxTextureSize);
+            for (int s = requested; s >= 1; s--)
+            {
+                long w = (long)width * s, h = (long)height * s;
+                if (w <= max && h <= max && w * h <= MaxRenderPixels)
+                {
+                    if (s < requested)
+                        Debug.Log($"[Schnapp] Supersampling lowered from {requested}x to {s}x for {width}x{height}, to keep the GPU work short.");
+                    return s;
+                }
+            }
+            return 0;
         }
 
         internal static CaptureContext NewContext(string mode, string label, int supersample, Camera camera)
