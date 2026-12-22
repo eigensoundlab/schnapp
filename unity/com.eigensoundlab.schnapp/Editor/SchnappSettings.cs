@@ -8,7 +8,9 @@ namespace Eigensoundlab.Schnapp.Editor
         /// <summary>The Game view as rendered, including Screen Space Overlay UI. Play mode only.</summary>
         GameView,
         /// <summary>One camera rendered to an exact size. Works in Edit mode and while paused; no overlay UI.</summary>
-        Camera
+        Camera,
+        /// <summary>An editor window (Scene view, Inspector, Hierarchy, a tool window) as shown on screen.</summary>
+        EditorWindow
     }
 
     public enum ImageFormat
@@ -40,7 +42,9 @@ namespace Eigensoundlab.Schnapp.Editor
         /// <summary>Rounded body and screen corners, no notch or buttons.</summary>
         Generic,
         /// <summary>Your own PNG with a transparent screen opening.</summary>
-        CustomPng
+        CustomPng,
+        /// <summary>A generic app window: rounded corners and a title bar with three dots. For editor tools.</summary>
+        Window
     }
 
     public enum FrameBackground
@@ -64,6 +68,7 @@ namespace Eigensoundlab.Schnapp.Editor
         public int customHeight = 1080;
         public int supersample = 1;
         public string cameraName = "";
+        public string editorWindowTitle = "";
         public LayerMask excludeLayers;
 
         // Output

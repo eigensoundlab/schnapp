@@ -38,6 +38,11 @@ namespace Eigensoundlab.Schnapp.Editor
                     Generic(screen, s, out device, out deviceWidth, out deviceHeight);
                 }
             }
+            else if (s.frameStyle == FrameStyle.Window)
+            {
+                WindowFrame(screen, s, out device, out deviceWidth, out deviceHeight);
+                frameName = "window";
+            }
             else
             {
                 Generic(screen, s, out device, out deviceWidth, out deviceHeight);
@@ -114,6 +119,65 @@ namespace Eigensoundlab.Schnapp.Editor
                         }
                     }
                     pixels[y * outW + x] = color;
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------- generic window frame
+
+        /// <summary>A generic app window: rounded corners, a title bar with three dots, a thin border. No OS or Unity look.</summary>
+        static void WindowFrame(Texture2D screen, SchnappSettings s, out Color32[] pixels, out int outW, out int outH)
+        {
+            int w = screen.width;
+            int h = screen.height;
+            float shortSide = Mathf.Min(w, h);
+            int bar = Mathf.Max(18, Mathf.RoundToInt(shortSide * 0.055f));
+            int border = Mathf.Max(1, Mathf.RoundToInt(shortSide * 0.003f));
+            float radius = Mathf.Max(4f, shortSide * s.frameCornerPercent / 100f * 0.5f);
+            outW = w + 2 * border;
+            outH = h + bar + border;
+
+            var source = screen.GetPixels32();
+            pixels = new Color32[outW * outH];
+            Color32 body = s.frameColor;
+            body.a = 255;
+            var barColor = Shade(body, 1.35f, 0.03f);
+            var dots = new[] { new Color32(255, 95, 87, 255), new Color32(254, 188, 46, 255), new Color32(40, 200, 64, 255) };
+            float dotRadius = bar * 0.17f;
+            float cx = outW * 0.5f;
+            float cy = outH * 0.5f;
+
+            for (int y = 0; y < outH; y++)
+            {
+                float py = y + 0.5f - cy;
+                int yTop = outH - 1 - y; // rows are bottom-up
+                for (int x = 0; x < outW; x++)
+                {
+                    float px = x + 0.5f - cx;
+                    float coverage = Mathf.Clamp01(0.5f - Distance(px, py, outW * 0.5f, outH * 0.5f, radius));
+                    if (coverage <= 0f)
+                        continue;
+                    Color32 color;
+                    if (yTop < bar)
+                    {
+                        color = barColor;
+                        for (int d = 0; d < 3; d++)
+                        {
+                            float dx = x + 0.5f - (bar * 0.55f + d * bar * 0.48f);
+                            float dy = yTop + 0.5f - bar * 0.5f;
+                            float dotCoverage = Mathf.Clamp01(dotRadius + 0.5f - Mathf.Sqrt(dx * dx + dy * dy));
+                            if (dotCoverage > 0f)
+                                color = Over(color, dots[d], dotCoverage);
+                        }
+                    }
+                    else
+                    {
+                        int sx = x - border;
+                        int sy = h - 1 - (yTop - bar); // source rows are bottom-up too
+                        color = sx >= 0 && sx < w && sy >= 0 && sy < h ? source[sy * w + sx] : body;
+                        color.a = 255;
+                    }
+                    pixels[y * outW + x] = Over(new Color32(0, 0, 0, 0), color, coverage);
                 }
             }
         }

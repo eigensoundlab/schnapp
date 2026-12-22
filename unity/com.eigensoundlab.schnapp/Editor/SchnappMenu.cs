@@ -24,6 +24,12 @@ namespace Eigensoundlab.Schnapp.Editor
         [MenuItem("Tools/Schnapp/Capture %#k", priority = 0)]
         static void CaptureMenu() => EditorApplication.delayCall += () => SchnappCapture.Capture();
 
+        [MenuItem("Tools/Schnapp/Capture with Context Pack", priority = 1)]
+        static void CaptureContextMenu() => EditorApplication.delayCall += () => SchnappCapture.CaptureWithContext();
+
+        [MenuItem("Tools/Schnapp/Promo Composer (Latest Capture)", priority = 3)]
+        static void PromoMenu() => EditorApplication.delayCall += () => SchnappPromo.Open(SchnappPromo.LatestCapture());
+
         [MenuItem("Tools/Schnapp/Open Window", priority = 1)]
         static void OpenWindow() => SchnappWindow.Open();
 

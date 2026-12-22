@@ -22,8 +22,8 @@ identifiers:
 repository-code: "https://github.com/eigensoundlab/schnapp"
 url: "https://eigensound.com"
 license: Apache-2.0
-version: 0.1.0
-date-released: "2026-12-14"
+version: 0.2.0
+date-released: "2026-12-22"
 keywords:
   - screenshot
   - game development

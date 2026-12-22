@@ -35,6 +35,8 @@ namespace Eigensoundlab.Schnapp.Editor
         public Dictionary<string, object> State;
         public Dictionary<string, object> Parameters;
         public List<object> Markers = new List<object>();
+        public string WindowTitle;
+        public bool WriteContextPack;
     }
 
     /// <summary>The captured file a record describes.</summary>
@@ -57,7 +59,7 @@ namespace Eigensoundlab.Schnapp.Editor
         public const string SpecVersion = "0.1";
 
         /// <summary>Package version, used when the package is imported into Assets/ (kept in sync with package.json by tools/validate_spec.py).</summary>
-        public const string PackageVersion = "0.2.0-pre.1";
+        public const string PackageVersion = "0.2.0";
 
         static readonly Regex s_Orcid = new Regex(@"^(?:https?://orcid\.org/)?(\d{4}-\d{4}-\d{4}-\d{3}[\dX])$", RegexOptions.IgnoreCase);
 
@@ -105,6 +107,7 @@ namespace Eigensoundlab.Schnapp.Editor
             var capture = new JObj()
                 .Set("mode", c.Mode)
                 .Set("label", c.Label)
+                .Set("window", c.WindowTitle)
                 .Set("preset", c.PresetId)
                 .Set("aspect", width > 0 && height > 0 ? Aspect(width, height) : null)
                 .Set("supersample", c.Supersample)

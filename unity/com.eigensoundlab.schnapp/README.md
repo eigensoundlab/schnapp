@@ -27,6 +27,9 @@ Git URL installs need git on your PATH.
      the simulated device model, orientation and dpi.
    - **Camera**: one camera rendered at the exact preset size, with optional 2x/4x supersampling.
      Works in Edit mode, in Play mode and while paused. Screen Space Overlay UI is not included.
+   - **Editor Window**: the Scene view, Inspector, Hierarchy, Console or any tool window as shown on screen,
+     without its tab, at its size on screen. Pick a window, or leave *Last focused window* and click the window
+     before capturing. Editor windows can show project names and paths, so check before sharing.
 3. Pick a **Size** (Game view, custom, or a store preset) and press **Schnapp!** or **Ctrl/Cmd+Shift+K**.
    The shortcut also works while the Game view has focus in Play mode, as long as the Game view's
    **Unity Shortcuts** toggle is on. Rebind it in **Edit > Shortcuts > Main Menu > Tools > Schnapp > Capture**.
@@ -47,6 +50,7 @@ record, **Delete** removes the image, its framed copy and its record.
 web pages and promo images. The original stays at the exact store size; the record lists the framed copy
 under `media.variants`.
 
+- **Window** style: a generic app window with a title bar, for editor windows and tools.
 - **Generic** style: rounded body and screen corners with adjustable bezel, color and 3D shading.
   It has no notch or buttons, so it imitates no real device.
 - **Custom PNG** style: your own frame image with a transparent screen opening. The opening is detected
@@ -60,8 +64,8 @@ under `media.variants`.
 
 Schnapp works with a running OBS Studio 28 or newer through OBS's built-in WebSocket server.
 
-1. In OBS, once: **Tools > WebSocket Server Settings**, check **Enable WebSocket server**, and copy the
-   password from **Show Connect Info**.
+1. In OBS, once: **Tools > WebSocket Server Settings**, check **Enable WebSocket server**, press **Apply**,
+   and copy the password from **Show Connect Info**. Keep host `127.0.0.1` when OBS runs on the same computer.
 2. In **Window > Schnapp > OBS**: turn on **Use OBS** and paste the password. It's kept in this computer's
    EditorPrefs, not in the project.
 
@@ -88,6 +92,30 @@ matches the canvas to the current size when not recording). This works with wind
 any display scaling or monitor layout, every render pipeline, in Edit and Play mode, and in the Device
 Simulator. Fit again after moving or resizing the Game view, or turn on **Fit before recording**.
 **Capture source** picks the OBS source by name when the scene has several captures.
+
+### Context pack
+
+**Schnapp with context pack** (or **Tools > Schnapp > Capture with Context Pack**) also writes
+`<name>.context.md` next to the capture and copies it to the clipboard: Unity version, render pipeline,
+build target, play state, git branch and commit, game state, the selected objects with their component values,
+an outline of the scene, recent console warnings and errors, and the package list. Paths inside the project
+and the home folder are shortened. Paste it into a bug report or an AI assistant together with the image.
+
+### Promo composer
+
+**Promo** in Schnapp Preview (or **Tools > Schnapp > Promo Composer (Latest Capture)**) writes
+`<name>.promo.html` next to the capture, with the image and its capture record embedded, and opens it in your
+browser. Pick a template (game, editor tool, library, web app), edit the label, title, tagline, feature labels,
+footer, side card and colours, choose a frame (device, window, browser, none), and export PNGs:
+
+| Size | For |
+|---|---|
+| 1280 x 640 | GitHub social preview, OpenUPM |
+| 1920 x 1080 | Devlogs, store pages |
+| 630 x 500 | itch.io cover |
+
+The page works offline and uploads nothing. For editor tools, capture the tool's window with **Editor Window**
+mode first; the editor tool template puts it in a window frame with an install card.
 
 ### Clean captures
 

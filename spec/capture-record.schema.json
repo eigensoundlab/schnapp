@@ -76,9 +76,10 @@
       "additionalProperties": false,
       "properties": {
         "mode": {
-          "enum": ["gameView", "camera", "simulator", "sceneView", "viewport", "render", "obs", "external"]
+          "enum": ["gameView", "camera", "simulator", "editorWindow", "sceneView", "viewport", "render", "obs", "external"]
         },
         "label": { "type": "string", "description": "Label given by code or the user, e.g. Schnapp.Capture(\"boss_intro\")." },
+        "window": { "type": "string", "description": "Title of the captured editor window (mode editorWindow).", "examples": ["Scene", "Inspector", "Project Navigator"] },
         "preset": { "type": "string", "description": "Preset id from presets.json, 'gameview' (Game view size) or 'custom'." },
         "aspect": { "type": "string", "pattern": "^[0-9]+(\\.[0-9]+)?:[0-9]+(\\.[0-9]+)?$", "examples": ["16:9", "4:3"] },
         "supersample": { "type": "number", "minimum": 1 },

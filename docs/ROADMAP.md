@@ -21,20 +21,23 @@ captures from all of them.
 - [x] Unity: clean rules (layer / `ExcludeFromSchnapp` component), pause-and-capture
 - [x] Unity: sidecar capture records, SHA-256, git commit detection
 - [x] Unity: window with recent captures (show, open record, delete)
-- [ ] Unity: multi-ratio framing guides and safe-area overlay on the Game view
+- [ ] Unity: multi-ratio framing guides and safe-area overlay on the Game view (moved to 0.3)
 - [x] Unity: Device Simulator app-area capture, simulated device in records
 - [x] Unity: preview window with capture record, optional generic device frame
 - [x] Unity: Shortcut Manager hotkey, runtime `Schnapp.Capture("id")` with custom state
 
-## 0.2 — Video and batch
+## 0.2 — Video, editor windows, context packs, promo images (released 2026-12-22)
 
-- [ ] Batch capture across a preset group
+- [ ] Batch capture across a preset group (0.3)
 - [x] OBS: obs-websocket bridge (auto-connect, canvas size, start/stop record, markers, clip records)
 - [x] OBS: automatic crop of the capture source to the app area (Fit to app area)
-- [ ] OBS: Spout (Windows) / Syphon (macOS) output of the capture camera
-- [ ] Embedded XMP in PNG/JPG
+- [x] Editor window capture, Window frame style
+- [x] Context pack (`<name>.context.md`)
+- [x] Promo composer (browser page with templates and PNG export)
+- [ ] OBS: Spout (Windows) / Syphon (macOS) output of the capture camera (later)
+- [ ] Embedded XMP in PNG/JPG (0.3)
 - [x] Release workflow: UPM tarball, .unitypackage, spec zip, `upm` branch
-- [ ] OpenUPM listing, Zenodo DOI for the first release
+- [x] OpenUPM listing, Zenodo DOI
 
 ## 0.3 — Godot adapter
 

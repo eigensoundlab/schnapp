@@ -1,6 +1,6 @@
 {
   "name": "com.eigensoundlab.schnapp",
-  "version": "0.2.0-pre.1",
+  "version": "0.2.0",
   "displayName": "Schnapp",
   "description": "Clean, context-rich snapshots of the app area at exact store and devlog sizes, with engine-neutral capture records (engine, build, scene, camera, state, caption, alt text, license, research parameters).",
   "unity": "6000.0",
@@ -12,5 +12,5 @@
   "documentationUrl": "https://github.com/eigensoundlab/schnapp#readme",
   "changelogUrl": "https://github.com/eigensoundlab/schnapp/blob/main/unity/com.eigensoundlab.schnapp/CHANGELOG.md",
   "licensesUrl": "https://github.com/eigensoundlab/schnapp/blob/main/LICENSE",
-  "keywords": ["screenshot", "capture", "app store", "devlog", "metadata", "OBS", "simulator"]
+  "keywords": ["screenshot", "capture", "app store", "devlog", "metadata", "OBS", "simulator", "editor window", "promo", "context"]
 }

@@ -5,6 +5,8 @@ and [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 - OBS bridge (OBS Studio 28+, built-in WebSocket server): connects automatically whenever OBS is open,
   Match canvas, Record / Stop, Mark (with OBS chapters where supported), and a capture record next to each
@@ -16,9 +18,19 @@ and [Semantic Versioning](https://semver.org/).
 - Runtime API: `Schnapp.StartClip(label)`, `Schnapp.StopClip()`, `Schnapp.Mark(label)`.
 - Tools > Schnapp > OBS menu (Start Recording, Stop Recording, Add Marker, Match OBS Canvas, Fit to App Area).
 - Spec: `capture.markers`; example clip record.
+- **Editor window capture** (mode *Editor Window*): the Scene view, Inspector, Hierarchy, Console or any tool
+  window as shown on screen, without its tab; picks the last focused window or one by title.
+- **Window** frame style: a generic app window (rounded corners, title bar with three dots) for editor tools.
+- **Context pack**: *Schnapp with context pack* writes `<name>.context.md` next to the capture (environment,
+  git state, selection with component values, scene outline, recent console warnings and errors, packages),
+  with project and home paths shortened, and copies it to the clipboard for an issue or an AI assistant.
+- **Promo composer**: *Promo* in Schnapp Preview (or Tools > Schnapp > Promo Composer) writes
+  `<name>.promo.html` with the capture and its record embedded and opens it in the browser: game, editor tool,
+  library and web app templates; editable texts, feature labels, card and colours; PNG export at 1280x640
+  (GitHub, OpenUPM), 1920x1080 (devlog, store) and 630x500 (itch.io). Offline; nothing is uploaded.
+- Spec: capture mode `editorWindow`, `capture.window`.
 
 ### Changed
-- Development version 0.2.0-pre.1 (shown in the window footer and About).
 - OBS connection errors name the cause (refused, timeout, address problem) with a matching hint; the host
   field accepts pasted forms like `ws://host:port/`, `host:port` and IPv6 addresses.
 

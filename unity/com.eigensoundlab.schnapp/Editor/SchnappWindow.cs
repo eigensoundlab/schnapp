@@ -135,8 +135,11 @@ namespace Eigensoundlab.Schnapp.Editor
                 s.mode);
             if (s.mode == CaptureMode.Camera)
                 DrawCameraPopup(s);
-            DrawPresetPopup(s);
-            if (s.presetId == SchnappCapture.CustomPresetId)
+            if (s.mode == CaptureMode.EditorWindow)
+                DrawEditorWindowPopup(s);
+            if (s.mode != CaptureMode.EditorWindow)
+                DrawPresetPopup(s);
+            if (s.mode != CaptureMode.EditorWindow && s.presetId == SchnappCapture.CustomPresetId)
             {
                 s.customWidth = Mathf.Max(1, EditorGUILayout.IntField("Width", s.customWidth));
                 s.customHeight = Mathf.Max(1, EditorGUILayout.IntField("Height", s.customHeight));
@@ -171,6 +174,23 @@ namespace Eigensoundlab.Schnapp.Editor
                 s.cameraName = chosen == 0 ? "" : names[chosen];
         }
 
+        void DrawEditorWindowPopup(SchnappSettings s)
+        {
+            var titles = SchnappWindowCapture.OpenWindowTitles();
+            titles.Insert(0, "Last focused window");
+            int index = string.IsNullOrEmpty(s.editorWindowTitle) ? 0 : titles.IndexOf(s.editorWindowTitle);
+            if (index < 0)
+            {
+                titles.Add(s.editorWindowTitle + " (not open)");
+                index = titles.Count - 1;
+            }
+            int chosen = EditorGUILayout.Popup(new GUIContent("Window", "The editor window to capture, as shown on screen (without its tab)."), index, titles.ToArray());
+            if (chosen != index)
+                s.editorWindowTitle = chosen == 0 ? "" : titles[chosen];
+            EditorGUILayout.HelpBox("Captures the window at its size on screen; the size preset doesn't apply. The window comes to the front for a moment. " +
+                                    "Editor windows can show project names and paths: check before sharing.", MessageType.None);
+        }
+
         void DrawPresetPopup(SchnappSettings s)
         {
             var ids = new List<string> { SchnappCapture.GameViewPresetId, SchnappCapture.CustomPresetId };
@@ -192,6 +212,8 @@ namespace Eigensoundlab.Schnapp.Editor
 
         void DrawSizeInfo(SchnappSettings s)
         {
+            if (s.mode == CaptureMode.EditorWindow)
+                return;
             if (s.mode == CaptureMode.GameView)
             {
                 var gameView = Handles.GetMainGameViewSize();
@@ -283,7 +305,7 @@ namespace Eigensoundlab.Schnapp.Editor
                     s.frameStyle = (FrameStyle)EditorGUILayout.EnumPopup(
                         new GUIContent("Style", "Generic: rounded frame drawn by Schnapp.\nCustom PNG: your own frame image with a transparent screen opening."),
                         s.frameStyle);
-                    if (s.frameStyle == FrameStyle.Generic)
+                    if (s.frameStyle == FrameStyle.Generic || s.frameStyle == FrameStyle.Window)
                     {
                         s.frameBezelPercent = EditorGUILayout.Slider(new GUIContent("Bezel", "Percent of the image's short side."), s.frameBezelPercent, 0f, 10f);
                         s.frameCornerPercent = EditorGUILayout.Slider(new GUIContent("Screen corners", "Corner radius, percent of the short side."), s.frameCornerPercent, 0f, 20f);
@@ -402,7 +424,7 @@ namespace Eigensoundlab.Schnapp.Editor
                     }
 
                     if (!SchnappObs.Connected)
-                        EditorGUILayout.HelpBox("In OBS: Tools > WebSocket Server Settings > Enable WebSocket server. Show Connect Info gives the password.", MessageType.None);
+                        EditorGUILayout.HelpBox("In OBS: Tools > WebSocket Server Settings > Enable WebSocket server, then press Apply. Show Connect Info gives the password. If OBS runs on this computer, keep host 127.0.0.1.", MessageType.None);
                     EditorGUILayout.HelpBox("Add a window or display capture of the Unity editor in OBS, keep the Game view or Simulator visible, then press Fit to app area. Fit again after moving or resizing the Game view.", MessageType.None);
                 }
             }
@@ -471,6 +493,10 @@ namespace Eigensoundlab.Schnapp.Editor
             {
                 if (GUILayout.Button(label, GUILayout.Height(32)))
                     EditorApplication.delayCall += () => SchnappCapture.Capture(); // run outside the GUI pass
+                if (GUILayout.Button(new GUIContent("Schnapp with context pack",
+                        "Capture, and write <name>.context.md next to it (environment, selection, scene outline, recent console errors, packages), copied to the clipboard for an issue or an AI assistant."),
+                        EditorStyles.miniButton))
+                    EditorApplication.delayCall += () => SchnappCapture.CaptureWithContext();
             }
         }
 

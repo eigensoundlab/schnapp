@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Schnapp promo composer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg: #0f1420; --panel: #161c2b; --line: #2a3246; --text: #eef1f6; --muted: #9aa3b5; --accent: #ffb347; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Inter, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); display: grid; grid-template-columns: 340px 1fr; height: 100vh; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 16px; overflow: auto; }
+  main { padding: 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+  h1 { font-size: 16px; margin: 0 0 4px; }
+  .hint { color: var(--muted); font-size: 12px; margin: 0 0 14px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin: 12px 0 4px; }
+  input[type=text], textarea, select { width: 100%; background: #0f1420; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 7px 8px; font: inherit; }
+  textarea { resize: vertical; min-height: 54px; font-family: Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > * { flex: 1; }
+  input[type=color] { width: 100%; height: 32px; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  button { background: var(--accent); color: #111; border: 0; border-radius: 6px; padding: 8px 12px; font: 600 13px Inter, system-ui, sans-serif; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  canvas { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,.45); }
+  .meta { color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Schnapp promo composer</h1>
+  <p class="hint">Runs in this page only; nothing is uploaded. Edit, then export PNGs.</p>
+
+  <label for="template">Template</label>
+  <select id="template">
+    <option value="game">Game or app</option>
+    <option value="tool">Editor tool</option>
+    <option value="library">Library or engine</option>
+    <option value="web">Web app</option>
+  </select>
+
+  <label for="size">Size</label>
+  <select id="size">
+    <option value="wide">1280 × 640 · GitHub social preview, OpenUPM</option>
+    <option value="hd">1920 × 1080 · devlog, store</option>
+    <option value="itch">630 × 500 · itch.io cover</option>
+  </select>
+
+  <label for="label">Label</label>
+  <input id="label" type="text">
+  <label for="title">Title</label>
+  <input id="title" type="text">
+  <label for="tagline">Tagline (one or two lines)</label>
+  <textarea id="tagline" rows="2"></textarea>
+  <label for="chips">Feature labels (comma-separated)</label>
+  <input id="chips" type="text">
+  <label for="footer">Footer</label>
+  <input id="footer" type="text">
+  <label for="card">Card (empty: no card)</label>
+  <textarea id="card" rows="7"></textarea>
+
+  <label for="frame">Frame around the image</label>
+  <select id="frame">
+    <option value="device">Device</option>
+    <option value="window">Window</option>
+    <option value="browser">Browser</option>
+    <option value="none">None</option>
+  </select>
+
+  <div class="row">
+    <div><label for="accent">Accent</label><input id="accent" type="color" value="#ffb347"></div>
+    <div><label for="accent2">Second accent</label><input id="accent2" type="color" value="#54d9cc"></div>
+  </div>
+
+  <label for="image">Image</label>
+  <input id="image" type="file" accept="image/png,image/jpeg">
+
+  <div class="buttons">
+    <button id="export">Export PNG</button>
+    <button id="exportAll" class="ghost">Export all sizes</button>
+  </div>
+  <p class="hint" style="margin-top:14px">Made with Schnapp · eigensound.com</p>
+</aside>
+<main>
+  <canvas id="canvas" width="1280" height="640"></canvas>
+  <div class="meta" id="meta"></div>
+</main>
+
+<script id="schnapp-data" type="application/json">__SCHNAPP_DATA__</script>
+<script>
+"use strict";
+const SANS = 'Inter, "Segoe UI", "Helvetica Neue", Arial, system-ui, sans-serif';
+const MONO = '"JetBrains Mono", Consolas, "DejaVu Sans Mono", Menlo, monospace';
+const SIZES = { wide: [1280, 640], hd: [1920, 1080], itch: [630, 500] };
+const $ = id => document.getElementById(id);
+
+let data = {};
+try { const raw = $("schnapp-data").textContent.trim(); if (raw.startsWith("{")) data = JSON.parse(raw); } catch (e) { console.warn(e); }
+let image = null;
+
+function rgb(hex) { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgba(hex, a) { const [r, g, b] = rgb(hex); return `rgba(${r},${g},${b},${a})`; }
+function get(o, path) { return path.split(".").reduce((v, k) => v && v[k] !== undefined ? v[k] : undefined, o); }
+
+function defaults(template) {
+  const r = data.record || {};
+  const name = data.title || get(r, "project.name") || "My project";
+  const tags = get(r, "annotation.tags") || [];
+  const common = {
+    title: name,
+    tagline: data.tagline || get(r, "annotation.caption") || "",
+    chips: (data.chips || tags).join(", "),
+    footer: data.footer || [data.url, get(r, "annotation.license")].filter(Boolean).join("   ·   ")
+  };
+  if (template === "tool") {
+    const pkg = data.packageName || "com.example.tool";
+    return Object.assign(common, { label: "UNITY EDITOR TOOL", frame: "window",
+      card: `$ openupm add ${pkg}\n\nor Package Manager > + >\nInstall package from git URL` });
+  }
+  if (template === "library") {
+    return Object.assign(common, { label: "LIBRARY", frame: "window", card: "// Show a short code example here" });
+  }
+  if (template === "web") {
+    return Object.assign(common, { label: "WEB APP · WORKS OFFLINE", frame: "browser", card: "" });
+  }
+  const lines = ["{"];
+  const pick = [["engine", [get(r, "environment.engine.name"), get(r, "environment.engine.version")].filter(Boolean).join(" ")],
+                ["scene", get(r, "scene.name")], ["preset", get(r, "capture.preset")], ["device", get(r, "capture.device")],
+                ["commit", (get(r, "project.commit") || "").slice(0, 7)], ["alt", get(r, "annotation.alt")]];
+  const short = t => (t = String(t)).length > 34 ? t.slice(0, 33) + "…" : t;
+  for (const [k, v] of pick) if (v) lines.push(`  "${k}": "${short(v)}",`);
+  if (lines.length > 1) lines[lines.length - 1] = lines[lines.length - 1].replace(/,$/, "");
+  lines.push("}");
+  const file = get(r, "media.file");
+  return Object.assign(common, { label: "GAME · DEVLOG", frame: get(r, "capture.simulated") ? "device" : "device",
+    card: lines.length > 2 ? (file ? `// ${file}.schnapp.json\n` : "") + lines.join("\n") : "" });
+}
+
+function applyDefaults(template) {
+  const d = defaults(template);
+  for (const k of ["label", "title", "tagline", "chips", "footer", "card", "frame"]) if (d[k] !== undefined) $(k).value = d[k];
+}
+
+// ------------------------------------------------------------------ drawing helpers
+
+function roundRect(ctx, x, y, w, h, r) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+function fitFont(ctx, text, weight, family, maxSize, minSize, maxWidth) {
+  let size = maxSize;
+  for (; size > minSize; size -= 2) { ctx.font = `${weight} ${size}px ${family}`; if (ctx.measureText(text).width <= maxWidth) break; }
+  ctx.font = `${weight} ${size}px ${family}`;
+  return size;
+}
+
+function spaced(ctx, text, x, y, spacing) {
+  for (const ch of text) { ctx.fillText(ch, x, y); x += ctx.measureText(ch).width + spacing; }
+}
+
+function background(ctx, W, H, a, b) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0f1420"); g.addColorStop(1, "#1b2335");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  for (const [x, y, r, c, al] of [[W * 0.73, H * 0.39, W * 0.33, a, 0.16], [W * 0.875, H * 0.81, W * 0.25, b, 0.12]]) {
+    const rg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, rgba(c, al)); rg.addColorStop(1, rgba(c, 0));
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.035)";
+  const step = 32 * W / 1280;
+  for (let x = step * 0.6; x < W; x += step) for (let y = step * 0.6; y < H; y += step) { ctx.beginPath(); ctx.arc(x, y, 1.1 * W / 1280, 0, 7); ctx.fill(); }
+}
+
+function chip(ctx, label, x, y, color, s) {
+  ctx.font = `700 ${15 * s}px ${SANS}`;
+  const w = ctx.measureText(label).width + 30 * s, h = 34 * s;
+  roundRect(ctx, x, y, w, h, h / 2);
+  ctx.fillStyle = rgba(color, 0.12); ctx.fill();
+  ctx.strokeStyle = rgba(color, 0.55); ctx.lineWidth = 1.2 * s; ctx.stroke();
+  ctx.fillStyle = color; ctx.fillText(label, x + 15 * s, y + 22.5 * s);
+  return w;
+}
+
+function framedImage(ctx, img, box, frame, s) {
+  // Fit the image into box, then draw the frame around it. Returns the outer rect.
+  const bar = frame === "window" || frame === "browser" ? 34 * s : 0;
+  const bezel = frame === "device" ? 14 * s : frame === "none" ? 0 : 1.5 * s;
+  const iw = img ? img.width : 16, ih = img ? img.height : 9;
+  const scale = Math.min((box.w - 2 * bezel) / iw, (box.h - 2 * bezel - bar) / ih);
+  const w = iw * scale, h = ih * scale;
+  const ow = w + 2 * bezel, oh = h + 2 * bezel + bar;
+  const ox = box.x + (box.w - ow) / 2, oy = box.y + (box.h - oh) / 2;
+  const radius = frame === "device" ? 30 * s : 14 * s;
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 40 * s; ctx.shadowOffsetY = 18 * s;
+  roundRect(ctx, ox, oy, ow, oh, radius);
+  const body = ctx.createLinearGradient(0, oy, 0, oy + oh);
+  body.addColorStop(0, frame === "device" ? "#393d4a" : "#232a3a"); body.addColorStop(1, frame === "device" ? "#121318" : "#161c2b");
+  ctx.fillStyle = body; ctx.fill();
+  ctx.restore();
+  roundRect(ctx, ox + 0.75 * s, oy + 0.75 * s, ow - 1.5 * s, oh - 1.5 * s, radius);
+  ctx.strokeStyle = "rgba(255,255,255,0.13)"; ctx.lineWidth = 1.5 * s; ctx.stroke();
+
+  if (bar) {
+    [["#ff5f57"], ["#febc2e"], ["#28c840"]].forEach(([c], i) => { ctx.beginPath(); ctx.arc(ox + 22 * s + i * 17 * s, oy + bar / 2, 5.5 * s, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+    if (frame === "browser") {
+      roundRect(ctx, ox + 90 * s, oy + 8 * s, Math.min(ow * 0.5, 360 * s), bar - 16 * s, (bar - 16 * s) / 2);
+      ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.fill();
+    }
+  }
+  const ix = ox + bezel, iy = oy + bar + bezel;
+  ctx.save();
+  roundRect(ctx, ix, iy, w, h, frame === "device" ? radius - bezel : frame === "none" ? radius : 3 * s);
+  ctx.clip();
+  if (img) ctx.drawImage(img, ix, iy, w, h);
+  else { ctx.fillStyle = "#222a3b"; ctx.fillRect(ix, iy, w, h); ctx.fillStyle = "#9aa3b5"; ctx.font = `${16 * s}px ${SANS}`; ctx.fillText("Choose an image", ix + 20 * s, iy + 34 * s); }
+  ctx.restore();
+  return { x: ox, y: oy, w: ow, h: oh };
+}
+
+function viewfinder(ctx, r, color, s) {
+  const pad = 22 * s, arm = 30 * s;
+  const x = r.x - pad, y = r.y - pad, w = r.w + 2 * pad, h = r.h + 2 * pad;
+  ctx.strokeStyle = color; ctx.lineWidth = 3 * s; ctx.lineCap = "round";
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    ctx.beginPath(); ctx.moveTo(cx + dx * arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy + dy * arm); ctx.stroke();
+  }
+}
+
+function card(ctx, text, x, y, maxW, s, accent) {
+  const size = 14 * s, lh = 20 * s;
+  ctx.font = `${size}px ${MONO}`;
+  const inner = maxW - 40 * s;
+  const lines = text.split("\n").slice(0, 10).map(l => {
+    if (ctx.measureText(l).width <= inner) return l;
+    while (l.length > 1 && ctx.measureText(l + "…").width > inner) l = l.slice(0, -1);
+    return l + "…";
+  });
+  const w = Math.min(maxW, Math.max(...lines.map(l => ctx.measureText(l).width)) + 40 * s);
+  const h = 40 * s + lines.length * lh + 18 * s;
+  ctx.save();
+  ctx.shadowColor = "rgba(0,0,0,0.55)"; ctx.shadowBlur = 30 * s; ctx.shadowOffsetY = 12 * s;
+  roundRect(ctx, x, y, w, h, 14 * s); ctx.fillStyle = "rgba(19,23,36,0.97)"; ctx.fill();
+  ctx.restore();
+  roundRect(ctx, x, y, w, h, 14 * s); ctx.strokeStyle = "rgba(255,255,255,0.10)"; ctx.lineWidth = 1; ctx.stroke();
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => { ctx.beginPath(); ctx.arc(x + 20 * s + i * 15 * s, y + 20 * s, 4.2 * s, 0, 7); ctx.fillStyle = c; ctx.fill(); });
+  ctx.save(); roundRect(ctx, x, y, w, h, 14 * s); ctx.clip();
+  let ly = y + 52 * s;
+  for (const line of lines) {
+    let lx = x + 20 * s;
+    const parts = colorize(line, accent);
+    for (const [t, c] of parts) { ctx.fillStyle = c; ctx.fillText(t, lx, ly); lx += ctx.measureText(t).width; }
+    ly += lh;
+  }
+  ctx.restore();
+  return { x, y, w, h };
+}
+
+function colorize(line, accent) {
+  const muted = "#7f889a", key = "#8cc7ff", value = "#fbcc85";
+  if (/^\s*(\/\/|#)/.test(line)) return [[line, muted]];
+  if (/^\s*\$/.test(line)) return [[line.replace(/(\$\s*)(.*)/, "$1"), muted], [line.replace(/^\s*\$\s*/, ""), accent]];
+  const m = line.match(/^(\s*)("[^"]*"\s*:\s*)(.*)$/);
+  if (m) return [[m[1], value], [m[2], key], [m[3], value]];
+  return [[line, "#dfe4ee"]];
+}
+
+// ------------------------------------------------------------------ layouts
+
+function draw(canvas, sizeKey) {
+  const [W, H] = SIZES[sizeKey];
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+  const a = $("accent").value, b = $("accent2").value;
+  const v = k => $(k).value;
+  background(ctx, W, H, a, b);
+  if (sizeKey === "itch") return drawStacked(ctx, W, H, a, b);
+
+  const s = W / 1280;                 // design units are 1280 wide
+  const DH = H / s;                   // design height (640 or 720)
+  const left = 84 * s, maxW = 500 * s;
+  const titleLines = v("title").split("\n").filter(Boolean).slice(0, 2);
+  const tagLines = v("tagline").split("\n").filter(Boolean).slice(0, 2);
+  let tSize = 112;
+  for (const l of titleLines) tSize = Math.min(tSize, fitFont(ctx, l, 700, SANS, 112 * s, 60 * s, maxW) / s);
+  let gSize = 30;
+  for (const l of tagLines) gSize = Math.min(gSize, fitFont(ctx, l, 400, SANS, 30 * s, 20 * s, maxW) / s);
+
+  const chips = v("chips").split(",").map(t => t.trim()).filter(Boolean).slice(0, 8);
+  const block = 26 + tSize * 0.98 * titleLines.length + 22 + gSize * 1.27 * tagLines.length + (chips.length ? 22 + 2 * 44 : 0);
+  let y = Math.max(90, (DH - 84 - block) / 2 + 20) * s;
+
+  ctx.fillStyle = a; ctx.font = `700 ${15 * s}px ${SANS}`;
+  spaced(ctx, v("label").toUpperCase(), left, y + 12 * s, 1.6 * s);
+  y += 26 * s;
+  ctx.fillStyle = "#f2f4f8";
+  titleLines.forEach((l, i) => { y += tSize * (i ? 0.98 : 0.86) * s; ctx.font = `700 ${tSize * s}px ${SANS}`; ctx.fillText(l, left - 4 * s, y); });
+  y += 22 * s;
+  ctx.fillStyle = "rgba(242,244,248,0.92)";
+  tagLines.forEach(l => { y += gSize * 1.27 * s; ctx.font = `400 ${gSize * s}px ${SANS}`; ctx.fillText(l, left, y); });
+  y += 22 * s;
+  let cx = left, row = 0;
+  chips.forEach((label, i) => {
+    ctx.font = `700 ${15 * s}px ${SANS}`;
+    const w = ctx.measureText(label).width + 30 * s;
+    if (cx + w > left + maxW) { cx = left; row++; }
+    if (row < 2) chip(ctx, label, cx, y + row * 44 * s, i % 2 ? b : a, s);
+    cx += w + 10 * s;
+  });
+  ctx.fillStyle = "#9ea7b8"; ctx.font = `400 ${15 * s}px ${SANS}`;
+  ctx.fillText(v("footer"), left, (DH - 52) * s);
+
+  const template = v("template");
+  const hasCard = v("card").trim().length > 0;
+  const box = { x: 640 * s, y: 70 * s, w: 580 * s, h: (DH - (hasCard ? 210 : 140)) * s };
+  const r = framedImage(ctx, image, box, v("frame"), s);
+  if (template === "game") viewfinder(ctx, r, a, s);
+  if (hasCard) card(ctx, v("card"), Math.max(604 * s, r.x - 36 * s), Math.min(r.y + r.h - 60 * s, (DH - 250) * s), 470 * s, s, a);
+}
+
+function drawStacked(ctx, W, H, a, b) {
+  const s = W / 630;
+  const v = k => $(k).value;
+  ctx.fillStyle = a; ctx.font = `700 ${11 * s}px ${SANS}`;
+  spaced(ctx, v("label").toUpperCase(), 30 * s, 38 * s, 1.2 * s);
+  ctx.fillStyle = "#f2f4f8";
+  const title = v("title").replace(/\n/g, " ");
+  fitFont(ctx, title, 700, SANS, 52 * s, 28 * s, 570 * s);
+  ctx.fillText(title, 28 * s, 88 * s);
+  ctx.fillStyle = "rgba(242,244,248,0.9)";
+  const tag = v("tagline").replace(/\n/g, " ");
+  fitFont(ctx, tag, 400, SANS, 19 * s, 13 * s, 570 * s);
+  ctx.fillText(tag, 30 * s, 118 * s);
+  const r = framedImage(ctx, image, { x: 30 * s, y: 146 * s, w: 570 * s, h: 330 * s }, v("frame"), s * 0.7);
+  if (v("template") === "game") viewfinder(ctx, r, a, s * 0.55);
+}
+
+// ------------------------------------------------------------------ wiring
+
+function render() {
+  draw($("canvas"), $("size").value);
+  const [w, h] = SIZES[$("size").value];
+  $("meta").textContent = `${w} × ${h}` + (image ? ` · image ${image.width} × ${image.height}` : "");
+}
+
+function slug(t) { return (t || "promo").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "promo"; }
+
+function exportSize(sizeKey) {
+  const c = document.createElement("canvas");
+  draw(c, sizeKey);
+  const [w, h] = SIZES[sizeKey];
+  return new Promise(res => c.toBlob(blob => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${slug($("title").value)}-${w}x${h}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    res();
+  }, "image/png"));
+}
+
+function loadImage(src) {
+  return new Promise((res, rej) => { const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src; });
+}
+
+async function init() {
+  $("template").value = data.template || "game";
+  applyDefaults($("template").value);
+  if (data.accent) $("accent").value = data.accent;
+  if (data.accent2) $("accent2").value = data.accent2;
+  if (data.image) { try { image = await loadImage(data.image); } catch (e) { console.warn(e); } }
+  for (const id of ["size", "label", "title", "tagline", "chips", "footer", "card", "frame", "accent", "accent2"]) $(id).addEventListener("input", render);
+  $("template").addEventListener("change", () => { applyDefaults($("template").value); render(); });
+  $("image").addEventListener("change", async e => { const f = e.target.files[0]; if (f) { image = await loadImage(URL.createObjectURL(f)); render(); } });
+  $("export").addEventListener("click", () => exportSize($("size").value));
+  $("exportAll").addEventListener("click", async () => { for (const k of Object.keys(SIZES)) await exportSize(k); });
+  if (document.fonts && document.fonts.ready) await document.fonts.ready;
+  render();
+}
+init();
+</script>
+</body>
+</html>

@@ -134,6 +134,11 @@ namespace Eigensoundlab.Schnapp.Editor
                 if (GUILayout.Button(new GUIContent("Meta", "Open the capture record (.schnapp.json) in your default app."), EditorStyles.toolbarButton))
                     EditorUtility.OpenWithDefaultApp(m_Path + ".schnapp.json");
             }
+            if (GUILayout.Button(new GUIContent("Promo", "Open the promo composer in your browser: cover and social images from this capture (1280x640, 1920x1080, 630x500)."), EditorStyles.toolbarButton))
+            {
+                var path = m_Path;
+                EditorApplication.delayCall += () => SchnappPromo.Open(path);
+            }
             if (GUILayout.Button(new GUIContent("Reload", "Reload image and record from disk."), EditorStyles.toolbarButton))
                 Load(m_Path);
             EditorGUILayout.EndHorizontal();

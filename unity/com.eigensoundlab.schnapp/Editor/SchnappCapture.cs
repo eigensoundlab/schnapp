@@ -20,13 +20,21 @@ namespace Eigensoundlab.Schnapp.Editor
 
         /// <summary>Captures with the current settings.</summary>
         /// <param name="label">Optional label stored in the record and available as {label} in file names.</param>
-        public static void Capture(string label = null)
+        public static void Capture(string label = null) => Capture(label, false);
+
+        /// <summary>Captures and also writes a context pack (<c>&lt;image&gt;.context.md</c>), copied to the clipboard.</summary>
+        public static void CaptureWithContext(string label = null) => Capture(label, true);
+
+        public static void Capture(string label, bool contextPack)
         {
             var settings = SchnappSettings.instance;
+            s_ContextPack = contextPack;
             try
             {
                 if (settings.mode == CaptureMode.GameView)
                     CaptureGameView(settings, label);
+                else if (settings.mode == CaptureMode.EditorWindow)
+                    CaptureEditorWindow(settings, label);
                 else
                     CaptureCamera(settings, label);
             }
@@ -35,6 +43,32 @@ namespace Eigensoundlab.Schnapp.Editor
                 Debug.LogError("[Schnapp] Capture failed: " + e.Message);
                 Debug.LogException(e);
             }
+        }
+
+        static bool s_ContextPack;
+
+        static void CaptureEditorWindow(SchnappSettings settings, string label)
+        {
+            var window = SchnappWindowCapture.Find(settings.editorWindowTitle);
+            if (window == null)
+            {
+                Debug.LogWarning(string.IsNullOrEmpty(settings.editorWindowTitle)
+                    ? "[Schnapp] No editor window to capture. Click the window you want, then capture, or pick one in Window > Schnapp."
+                    : $"[Schnapp] No open editor window titled \"{settings.editorWindowTitle}\".");
+                return;
+            }
+            var context = NewContext("editorWindow", label, 1, null);
+            context.WindowTitle = SchnappWindowCapture.Title(window);
+            context.PresetId = "window";
+            SchnappWindowCapture.Capture(window, texture =>
+            {
+                if (texture == null)
+                {
+                    Debug.LogError("[Schnapp] Couldn't read the editor window from the screen.");
+                    return;
+                }
+                Save(texture, context, settings);
+            });
         }
 
         /// <summary>Size a Camera-mode capture will have, before supersampling.</summary>
@@ -152,8 +186,10 @@ namespace Eigensoundlab.Schnapp.Editor
                 ScenePath = scene.IsValid() ? scene.path : null,
                 Camera = camera,
                 State = new Dictionary<string, object>(),
-                Parameters = new Dictionary<string, object>()
+                Parameters = new Dictionary<string, object>(),
+                WriteContextPack = s_ContextPack
             };
+            s_ContextPack = false;
             if (EditorApplication.isPlaying)
             {
                 context.Paused = EditorApplication.isPaused;
@@ -282,6 +318,9 @@ namespace Eigensoundlab.Schnapp.Editor
                     var json = SchnappRecord.Build(context, settings, Path.GetFileName(path), bytes, image.width, image.height, hasAlpha);
                     File.WriteAllText(path + ".schnapp.json", json, new UTF8Encoding(false));
                 }
+
+                if (context.WriteContextPack)
+                    SchnappContextPack.Write(path, context, settings);
 
                 Debug.Log($"[Schnapp] Saved {image.width}x{image.height} capture: {path}");
                 if (SchnappPaths.IsInsideAssets(path))
